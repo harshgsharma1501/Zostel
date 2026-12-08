@@ -108,12 +108,12 @@ router.post(
         return res.status(400).json({ error: 'Passwords do not match' });
       }
 
-      const existingUser = queryOne('SELECT id FROM users WHERE email = ?', [normalizedEmail]);
-      if (existingUser) {
+      const existingUser = queryOne('SELECT id, email_verified FROM users WHERE email = ?', [normalizedEmail]);
+      if (existingUser && existingUser.email_verified) {
         return res.status(409).json({ error: 'An account with this email already exists' });
       }
-      const existingReg = queryOne('SELECT id FROM students WHERE reg_no = ?', [reg_no.trim()]);
-      if (existingReg) {
+      const existingReg = queryOne('SELECT id, user_id FROM students WHERE reg_no = ?', [reg_no.trim()]);
+      if (existingReg && (!existingUser || existingReg.user_id !== existingUser.id)) {
         return res.status(409).json({ error: 'An account with this registration number already exists' });
       }
 
@@ -121,22 +121,39 @@ router.post(
       const otp = generateOtp();
       const otpHash = hashToken(otp);
 
-      let createdUserId = null;
+      let targetUserId = existingUser?.id || null;
+      const isNewUser = !existingUser;
+
       transaction(() => {
-        const u = run(
-          'INSERT INTO users (name, email, password, role, is_active, email_verified) VALUES (?, ?, ?, ?, 1, 0)',
-          [name.trim(), normalizedEmail, hash, 'student']
-        );
-        createdUserId = u.lastInsertRowid;
-        run(
-          `INSERT INTO students (user_id, reg_no, department, year, phone, gender, admission_date)
-           VALUES (?, ?, ?, ?, ?, ?, date('now'))`,
-          [createdUserId, reg_no.trim(), department.trim(), year, phone || null, gender || null]
-        );
+        if (isNewUser) {
+          const u = run(
+            'INSERT INTO users (name, email, password, role, is_active, email_verified) VALUES (?, ?, ?, ?, 1, 0)',
+            [name.trim(), normalizedEmail, hash, 'student']
+          );
+          targetUserId = u.lastInsertRowid;
+          run(
+            `INSERT INTO students (user_id, reg_no, department, year, phone, gender, admission_date)
+             VALUES (?, ?, ?, ?, ?, ?, date('now'))`,
+            [targetUserId, reg_no.trim(), department.trim(), year, phone || null, gender || null]
+          );
+        } else {
+          run('UPDATE users SET name = ?, password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [
+            name.trim(),
+            hash,
+            targetUserId,
+          ]);
+          run(
+            'UPDATE students SET reg_no = ?, department = ?, year = ?, phone = ?, gender = ? WHERE user_id = ?',
+            [reg_no.trim(), department.trim(), year, phone || null, gender || null, targetUserId]
+          );
+          run("UPDATE email_verifications SET verified_at = datetime('now') WHERE user_id = ? AND verified_at IS NULL", [
+            targetUserId,
+          ]);
+        }
         run(
           `INSERT INTO email_verifications (user_id, email, otp_hash, expires_at)
            VALUES (?, ?, ?, datetime('now', '+5 minutes'))`,
-          [createdUserId, normalizedEmail, otpHash]
+          [targetUserId, normalizedEmail, otpHash]
         );
       });
 
@@ -148,15 +165,17 @@ router.post(
           htmlContent: `<p>Your Zostel verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
         });
       } catch (emailErr) {
-        transaction(() => {
-          run('DELETE FROM email_verifications WHERE user_id = ?', [createdUserId]);
-          run('DELETE FROM students WHERE user_id = ?', [createdUserId]);
-          run('DELETE FROM users WHERE id = ?', [createdUserId]);
-        });
+        if (isNewUser) {
+          transaction(() => {
+            run('DELETE FROM email_verifications WHERE user_id = ?', [targetUserId]);
+            run('DELETE FROM students WHERE user_id = ?', [targetUserId]);
+            run('DELETE FROM users WHERE id = ?', [targetUserId]);
+          });
+        }
         throw emailErr;
       }
 
-      res.status(201).json({
+      res.status(isNewUser ? 201 : 200).json({
         message: 'Registration successful. Please verify your email with the 6-digit OTP sent to your VJTI email.',
         email: normalizedEmail,
       });

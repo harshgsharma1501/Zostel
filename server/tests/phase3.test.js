@@ -110,6 +110,30 @@ describe('Phase 3: Authentication, OTP, Password Reset, Staff Invitations & Secu
     assert.equal(ok.status, 201);
     assert.equal(sentEmails.length, 1);
 
+    // Unverified re-registration resends OTP cleanly
+    const retryUnverified = await request('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'VJTI Student',
+        email: 'newstudent@ce.vjti.ac.in',
+        password: 'Password123!',
+        confirm_password: 'Password123!',
+        reg_no: '231099002',
+        department: 'Computer Science',
+        year: 2,
+      },
+    });
+    assert.equal(retryUnverified.status, 200);
+    assert.equal(sentEmails.length, 2);
+
+    // Verify the student, then duplicate registration is rejected with 409
+    const otpCode = sentEmails[1].textContent.match(/\b(\d{6})\b/)[1];
+    const ver = await request('/api/auth/verify-otp', {
+      method: 'POST',
+      body: { email: 'newstudent@ce.vjti.ac.in', otp: otpCode },
+    });
+    assert.equal(ver.status, 200);
+
     const dup = await request('/api/auth/register', {
       method: 'POST',
       body: {

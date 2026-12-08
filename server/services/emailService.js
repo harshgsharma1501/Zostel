@@ -1,5 +1,6 @@
 const config = require('../config');
 const logger = require('../utils/logger');
+const { AppError } = require('../utils/errors');
 
 let customProvider = null;
 
@@ -39,7 +40,7 @@ async function sendEmail({ to, subject, htmlContent, textContent }) {
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     logger.error('Brevo email delivery failed', { status: res.status, body });
-    throw new Error('Failed to send email');
+    throw new AppError('Email delivery service failed. Please verify Brevo API configuration.', 502, 'EMAIL_DELIVERY_FAILED');
   }
 
   return res.json().catch(() => ({ ok: true }));
