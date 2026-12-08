@@ -1,6 +1,9 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validate');
+const { allocateRoom } = require('../services/roomService');
+const { logAudit } = require('../utils/audit');
 const router = express.Router();
 router.use(authenticate);
 
@@ -25,19 +28,23 @@ router.get('/:id', (req, res) => {
   res.json({ ...room, occupants });
 });
 
-router.post('/allocate', authorize('admin', 'warden', 'sysadmin'), (req, res) => {
-  const { student_id, room_id, academic_year } = req.body;
-  try {
-    const room = queryOne('SELECT * FROM rooms WHERE id = ?', [room_id]);
-    const cnt = queryOne(`SELECT COUNT(*) as cnt FROM room_allocations WHERE room_id = ? AND status = 'Active'`, [room_id]).cnt;
-    if (cnt >= room.capacity) return res.status(400).json({ error: 'Room full' });
-    run(`UPDATE room_allocations SET status = 'Transferred', vacate_date = date('now') WHERE student_id = ? AND status = 'Active'`, [student_id]);
-    run('INSERT INTO room_allocations (student_id, room_id, academic_year) VALUES (?, ?, ?)', [student_id, room_id, academic_year || '2025-26']);
-    const st = (cnt + 1) >= room.capacity ? 'Occupied' : 'Partial';
-    run('UPDATE rooms SET status = ? WHERE id = ?', [st, room_id]);
-    res.status(201).json({ message: 'Allocated' });
-  } catch (e) { res.status(400).json({ error: e.message }); }
-});
+router.post(
+  '/allocate',
+  authorize('admin', 'warden', 'sysadmin'),
+  validateBody({
+    student_id: { required: true, type: 'number', min: 1 },
+    room_id: { required: true, type: 'number', min: 1 },
+  }),
+  (req, res, next) => {
+    try {
+      const result = allocateRoom(req.body);
+      logAudit({ userId: req.user.id, action: 'ALLOCATE_ROOM', entity: 'room_allocations', entityId: result.allocation_id, details: req.body, ipAddress: req.ip });
+      res.status(201).json({ message: 'Allocated', ...result });
+    } catch (e) {
+      next(e);
+    }
+  }
+);
 
 router.put('/:id', authorize('admin', 'warden', 'sysadmin'), (req, res) => {
   const { status } = req.body;

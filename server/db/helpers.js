@@ -31,4 +31,18 @@ function run(sql, params = []) {
   return { lastInsertRowid: lastId, changes };
 }
 
-module.exports = { queryAll, queryOne, run };
+function transaction(fn) {
+  const db = getDb();
+  db.run('BEGIN TRANSACTION');
+  try {
+    const result = fn();
+    db.run('COMMIT');
+    saveDb();
+    return result;
+  } catch (err) {
+    db.run('ROLLBACK');
+    throw err;
+  }
+}
+
+module.exports = { queryAll, queryOne, run, transaction };

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import { useAuth } from '../context/AuthContext';
 import { HiUsers, HiKey, HiCurrencyRupee, HiCog, HiViewGrid, HiShieldExclamation } from 'react-icons/hi';
 import { Chart as ChartJS, ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
 import { Doughnut, Bar } from 'react-chartjs-2';
@@ -9,11 +11,43 @@ ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Le
 const chartOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9aa0b0', padding: 16, usePointStyle: true } } } };
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
+    if (user?.role === 'student') return;
     api.get('/reports').then(r => setStats(r.data)).catch(console.error);
-  }, []);
+  }, [user?.role]);
+
+  if (user?.role === 'student') {
+    const s = user.student;
+    return (
+      <div className="fade-in">
+        <div className="page-header">
+          <div>
+            <div className="page-title">Welcome, {user.name}</div>
+            <div className="page-subtitle">Student Portal — Reg No: {s?.reg_no || 'N/A'}</div>
+          </div>
+        </div>
+        <div className="kpi-grid">
+          <div className="kpi-card">
+            <div className="kpi-label">Allocated Room</div>
+            <div className="kpi-value">{s?.room_number || 'Unassigned'}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{s?.hostel_name || 'Contact hostel office'}</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Department</div>
+            <div className="kpi-value" style={{ fontSize: 18 }}>{s?.department || '—'}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Year {s?.year || '—'}</div>
+          </div>
+        </div>
+        <div className="card" style={{ marginTop: 16, display: 'flex', gap: 12 }}>
+          <Link to="/maintenance" className="btn btn-primary">Maintenance Requests</Link>
+          <Link to="/notifications" className="btn btn-outline">Notifications</Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!stats) return <div className="loading"><div className="spinner"></div></div>;
 

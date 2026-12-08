@@ -2,7 +2,7 @@ const initSqlJs = require('sql.js');
 const path = require('path');
 const fs = require('fs');
 
-const DB_PATH = path.join(__dirname, 'hostel.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'hostel.db');
 let db = null;
 let dbReady = null;
 
@@ -10,9 +10,10 @@ function initDb() {
   if (dbReady) return dbReady;
   dbReady = initSqlJs().then(SQL => {
     let data = null;
-    if (fs.existsSync(DB_PATH)) {
+    if (DB_PATH !== ':memory:' && fs.existsSync(DB_PATH)) {
       data = fs.readFileSync(DB_PATH);
       db = new SQL.Database(data);
+      db.run('PRAGMA foreign_keys = ON;');
       console.log('🗄️  Database loaded from file');
     } else {
       db = new SQL.Database();
@@ -22,6 +23,7 @@ function initDb() {
       console.log('✅ Schema created');
       const seed = fs.readFileSync(path.join(__dirname, 'seed.sql'), 'utf8');
       db.run(seed);
+      db.run('UPDATE users SET email_verified = 1;');
       console.log('✅ Seed data loaded');
       saveDb();
     }
@@ -35,13 +37,13 @@ function getDb() {
 }
 
 function saveDb() {
-  if (!db) return;
+  if (!db || DB_PATH === ':memory:') return;
   const data = db.export();
   fs.writeFileSync(DB_PATH, Buffer.from(data));
 }
 
 // Auto-save every 30 seconds
-setInterval(() => { if (db) saveDb(); }, 30000);
+setInterval(() => { if (db) saveDb(); }, 30000).unref();
 
 // Save on process exit
 process.on('exit', saveDb);

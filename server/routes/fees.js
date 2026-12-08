@@ -1,12 +1,15 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validate');
+const { ROLE_GROUPS } = require('../utils/rbac');
+const { logAudit } = require('../utils/audit');
 const router = express.Router();
 router.use(authenticate);
 
 router.get('/types', (req, res) => res.json(queryAll('SELECT * FROM fee_types WHERE is_active = 1')));
 
-router.get('/summary', (req, res) => {
+router.get('/summary', authorize(ROLE_GROUPS.FINANCE_STAFF), (req, res) => {
   res.json({
     total_collected: queryOne(`SELECT COALESCE(SUM(amount),0) as val FROM fee_payments WHERE status='Paid'`).val,
     total_pending: queryOne(`SELECT COALESCE(SUM(amount),0) as val FROM fee_payments WHERE status IN ('Pending','Overdue')`).val,
@@ -21,21 +24,41 @@ router.get('/', (req, res) => {
     JOIN students s ON fp.student_id = s.id JOIN users u ON s.user_id = u.id`;
   const conds = [], p = [];
   if (req.query.status) { conds.push('fp.status = ?'); p.push(req.query.status); }
-  if (req.query.student_id) { conds.push('fp.student_id = ?'); p.push(+req.query.student_id); }
+  if (req.user.role === 'student') {
+    const st = queryOne('SELECT id FROM students WHERE user_id = ?', [req.user.id]);
+    if (req.query.student_id && +req.query.student_id !== st?.id) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    conds.push('fp.student_id = ?');
+    p.push(st?.id || -1);
+  } else if (req.query.student_id) {
+    conds.push('fp.student_id = ?');
+    p.push(+req.query.student_id);
+  }
   if (conds.length) q += ' WHERE ' + conds.join(' AND ');
   q += ' ORDER BY fp.created_at DESC';
   res.json(queryAll(q, p));
 });
 
-router.post('/', authorize('admin', 'accounts', 'sysadmin'), (req, res) => {
-  const { student_id, fee_type_id, amount, due_date, paid_date, method, status, txn_ref, remarks } = req.body;
-  try {
-    const receipt = 'RCP-' + Date.now();
-    const r = run(`INSERT INTO fee_payments (student_id,fee_type_id,amount,due_date,paid_date,method,status,txn_ref,receipt_no,remarks) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      [student_id, fee_type_id, amount, due_date, paid_date, method, status || 'Paid', txn_ref, receipt, remarks]);
-    res.status(201).json({ id: r.lastInsertRowid, receipt_no: receipt });
-  } catch (e) { res.status(400).json({ error: e.message }); }
-});
+router.post(
+  '/',
+  authorize('admin', 'accounts', 'sysadmin'),
+  validateBody({
+    student_id: { required: true, type: 'number', min: 1 },
+    fee_type_id: { required: true, type: 'number', min: 1 },
+    amount: { required: true, type: 'number', min: 0 },
+  }),
+  (req, res) => {
+    const { student_id, fee_type_id, amount, due_date, paid_date, method, status, txn_ref, remarks } = req.body;
+    try {
+      const receipt = 'RCP-' + Date.now();
+      const r = run(`INSERT INTO fee_payments (student_id,fee_type_id,amount,due_date,paid_date,method,status,txn_ref,receipt_no,remarks) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        [student_id, fee_type_id, amount, due_date, paid_date, method, status || 'Paid', txn_ref, receipt, remarks]);
+      logAudit({ userId: req.user.id, action: 'RECORD_PAYMENT', entity: 'fee_payments', entityId: r.lastInsertRowid, details: { student_id, amount, receipt }, ipAddress: req.ip });
+      res.status(201).json({ id: r.lastInsertRowid, receipt_no: receipt });
+    } catch (e) { res.status(400).json({ error: e.message }); }
+  }
+);
 
 router.put('/:id', authorize('admin', 'accounts', 'sysadmin'), (req, res) => {
   const { status, paid_date, method, txn_ref } = req.body;

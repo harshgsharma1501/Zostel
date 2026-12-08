@@ -20,11 +20,54 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({ error: 'Only students can submit maintenance requests' });
+  }
+
+  const student = queryOne(
+    `SELECT s.id
+     FROM students s
+     JOIN users u ON s.user_id = u.id
+     WHERE s.user_id = ? AND u.is_active = 1`,
+    [req.user.id]
+  );
+  if (!student) {
+    return res.status(404).json({ error: 'Student profile not found or inactive' });
+  }
+
+  const allocation = queryOne(
+    `SELECT ra.room_id
+     FROM room_allocations ra
+     JOIN rooms r ON ra.room_id = r.id
+     WHERE ra.student_id = ? AND ra.status = 'Active'
+     ORDER BY ra.id DESC
+     LIMIT 1`,
+    [student.id]
+  );
+  if (!allocation) {
+    return res.status(400).json({ error: 'No active room allocation found for your account. Please contact the hostel office.' });
+  }
+
   const { student_id, room_id, category, description, priority } = req.body;
+
+  if (student_id !== undefined && student_id !== null && student_id !== '' && Number(student_id) !== student.id) {
+    return res.status(403).json({ error: 'Cannot submit maintenance requests for another student' });
+  }
+
+  if (room_id !== undefined && room_id !== null && room_id !== '' && Number(room_id) !== allocation.room_id) {
+    return res.status(403).json({ error: 'You can only submit maintenance requests for your currently allocated room' });
+  }
+
+  if (!category || !description || !String(description).trim()) {
+    return res.status(400).json({ error: 'Category and description are required' });
+  }
+
   try {
-    const r = run('INSERT INTO maintenance_requests (student_id,room_id,category,description,priority) VALUES (?,?,?,?,?)',
-      [student_id, room_id, category, description, priority || 'Medium']);
-    res.status(201).json({ id: r.lastInsertRowid, message: 'Submitted' });
+    const r = run(
+      'INSERT INTO maintenance_requests (student_id,room_id,category,description,priority) VALUES (?,?,?,?,?)',
+      [student.id, allocation.room_id, category, String(description).trim(), priority || 'Medium']
+    );
+    res.status(201).json({ id: r.lastInsertRowid, room_id: allocation.room_id, message: 'Submitted' });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
