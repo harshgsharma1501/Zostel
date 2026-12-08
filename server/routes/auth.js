@@ -54,7 +54,7 @@ function getStudentWithAllocation(userId) {
 function setSessionCookies(res, token, csrfToken) {
   const cookieOpts = {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.isProd ? 'none' : 'lax',
     secure: config.isProd,
     maxAge: 24 * 60 * 60 * 1000,
     path: '/',
@@ -67,8 +67,13 @@ function setSessionCookies(res, token, csrfToken) {
 }
 
 function clearSessionCookies(res) {
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
-  res.clearCookie(CSRF_COOKIE, { path: '/' });
+  const opts = {
+    path: '/',
+    sameSite: config.isProd ? 'none' : 'lax',
+    secure: config.isProd,
+  };
+  res.clearCookie(SESSION_COOKIE, opts);
+  res.clearCookie(CSRF_COOKIE, opts);
 }
 
 function generateOtp() {
@@ -116,29 +121,40 @@ router.post(
       const otp = generateOtp();
       const otpHash = hashToken(otp);
 
+      let createdUserId = null;
       transaction(() => {
         const u = run(
           'INSERT INTO users (name, email, password, role, is_active, email_verified) VALUES (?, ?, ?, ?, 1, 0)',
           [name.trim(), normalizedEmail, hash, 'student']
         );
+        createdUserId = u.lastInsertRowid;
         run(
           `INSERT INTO students (user_id, reg_no, department, year, phone, gender, admission_date)
            VALUES (?, ?, ?, ?, ?, ?, date('now'))`,
-          [u.lastInsertRowid, reg_no.trim(), department.trim(), year, phone || null, gender || null]
+          [createdUserId, reg_no.trim(), department.trim(), year, phone || null, gender || null]
         );
         run(
           `INSERT INTO email_verifications (user_id, email, otp_hash, expires_at)
            VALUES (?, ?, ?, datetime('now', '+5 minutes'))`,
-          [u.lastInsertRowid, normalizedEmail, otpHash]
+          [createdUserId, normalizedEmail, otpHash]
         );
       });
 
-      await sendEmail({
-        to: normalizedEmail,
-        subject: 'Zostel Hostel MIS — Verify your VJTI Email',
-        textContent: `Your verification OTP is ${otp}. It expires in 5 minutes.`,
-        htmlContent: `<p>Your Zostel verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
-      });
+      try {
+        await sendEmail({
+          to: normalizedEmail,
+          subject: 'Zostel Hostel MIS — Verify your VJTI Email',
+          textContent: `Your verification OTP is ${otp}. It expires in 5 minutes.`,
+          htmlContent: `<p>Your Zostel verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
+        });
+      } catch (emailErr) {
+        transaction(() => {
+          run('DELETE FROM email_verifications WHERE user_id = ?', [createdUserId]);
+          run('DELETE FROM students WHERE user_id = ?', [createdUserId]);
+          run('DELETE FROM users WHERE id = ?', [createdUserId]);
+        });
+        throw emailErr;
+      }
 
       res.status(201).json({
         message: 'Registration successful. Please verify your email with the 6-digit OTP sent to your VJTI email.',
@@ -320,7 +336,7 @@ router.get('/me', authenticate, (req, res) => {
   if (!user) return res.status(404).json({ error: 'User not found' });
   let student = null;
   if (user.role === 'student') student = getStudentWithAllocation(user.id);
-  res.json({ ...user, student });
+  res.json({ ...user, student, csrfToken: req.session?.csrf_token || null });
 });
 
 // ─── Forgot Password ────────────────────────────────────────

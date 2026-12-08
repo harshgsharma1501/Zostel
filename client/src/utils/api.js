@@ -5,6 +5,12 @@ const api = axios.create({
   withCredentials: true,
 });
 
+let memoryCsrfToken = null;
+
+export function setCsrfToken(token) {
+  memoryCsrfToken = token || null;
+}
+
 function getCookie(name) {
   const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
   return match ? decodeURIComponent(match[1]) : null;
@@ -13,7 +19,7 @@ function getCookie(name) {
 api.interceptors.request.use(config => {
   const method = (config.method || 'get').toLowerCase();
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
-    const csrf = getCookie('zostel_csrf');
+    const csrf = memoryCsrfToken || getCookie('zostel_csrf');
     if (csrf) {
       config.headers['X-CSRF-Token'] = csrf;
     }

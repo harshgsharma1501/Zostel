@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import api from '../utils/api';
+import api, { setCsrfToken } from '../utils/api';
 
 const AuthContext = createContext(null);
 
@@ -11,7 +11,10 @@ export function AuthProvider({ children }) {
     let active = true;
     api.get('/auth/me')
       .then(({ data }) => {
-        if (active) setUser(data);
+        if (active) {
+          if (data?.csrfToken) setCsrfToken(data.csrfToken);
+          setUser(data);
+        }
       })
       .catch(() => {
         if (active) setUser(null);
@@ -24,6 +27,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
+    setCsrfToken(data.csrfToken);
     setUser(data.user);
     return data.user;
   };
@@ -32,6 +36,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout');
     } finally {
+      setCsrfToken(null);
       setUser(null);
     }
   };
