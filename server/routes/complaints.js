@@ -68,15 +68,53 @@ router.post(
 
 router.put(
   '/:id',
-  authorize('admin', 'warden', 'sysadmin'),
   validateBody({
+    category: { type: 'string', enum: CATEGORIES },
+    subject: { type: 'string' },
+    description: { type: 'string' },
     status: { type: 'string', enum: STATUSES },
     resolution_note: { type: 'string' },
   }),
   (req, res, next) => {
     try {
-      const existing = queryOne('SELECT id FROM complaints WHERE id = ?', [+req.params.id]);
+      const existing = queryOne('SELECT * FROM complaints WHERE id = ?', [+req.params.id]);
       if (!existing) throw new NotFoundError('Complaint not found');
+
+      if (req.user.role === 'student') {
+        const student = queryOne('SELECT id FROM students WHERE user_id = ?', [req.user.id]);
+        if (!student || existing.student_id !== student.id) {
+          throw new ForbiddenError('You can only modify your own complaints');
+        }
+        if (existing.status !== 'Open') {
+          throw new ForbiddenError('Only Open complaints can be updated or cancelled by a student');
+        }
+        const { category, subject, description, status } = req.body;
+        if (status && status !== 'Dismissed') {
+          throw new ForbiddenError('Students can only cancel (Dismissed) an open complaint');
+        }
+        run(
+          `UPDATE complaints
+           SET category = COALESCE(?, category),
+               subject = COALESCE(?, subject),
+               description = COALESCE(?, description),
+               status = COALESCE(?, status),
+               updated_at = datetime('now')
+           WHERE id = ?`,
+          [
+            category || null,
+            subject ? subject.trim() : null,
+            description ? description.trim() : null,
+            status || null,
+            existing.id,
+          ]
+        );
+        return res.json({ message: status === 'Dismissed' ? 'Complaint cancelled' : 'Complaint updated' });
+      }
+
+      if (!['admin', 'warden', 'sysadmin'].includes(req.user.role)) {
+        throw new ForbiddenError('Insufficient permissions');
+      }
+
       const { status, resolution_note } = req.body;
       const extra = status === 'Resolved' ? ", resolved_at = datetime('now')" : '';
       run(

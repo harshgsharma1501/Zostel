@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -14,6 +15,7 @@ import Students from './pages/Students';
 import Rooms from './pages/Rooms';
 import Fees from './pages/Fees';
 import Maintenance from './pages/Maintenance';
+import Complaints from './pages/Complaints';
 import Occupancy from './pages/Occupancy';
 import Disciplinary from './pages/Disciplinary';
 import Reports from './pages/Reports';
@@ -22,9 +24,9 @@ import AdminConfig from './pages/AdminConfig';
 
 const titles = {
   '/': 'Dashboard', '/students': 'Students', '/rooms': 'Room Allocation',
-  '/fees': 'Fee Payment', '/maintenance': 'Maintenance', '/occupancy': 'Occupancy',
-  '/disciplinary': 'Disciplinary', '/reports': 'Reports', '/notifications': 'Notifications',
-  '/admin': 'Admin Config'
+  '/fees': 'Fee Payment', '/maintenance': 'Maintenance', '/complaints': 'Complaints',
+  '/occupancy': 'Occupancy', '/disciplinary': 'Disciplinary', '/reports': 'Reports',
+  '/notifications': 'Notifications', '/admin': 'Admin Config'
 };
 
 function ProtectedRoute({ children }) {
@@ -57,8 +59,9 @@ function AppLayout() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/students" element={<RoleRoute roles={['admin', 'warden', 'sysadmin']}><Students /></RoleRoute>} />
             <Route path="/rooms" element={<RoleRoute roles={['admin', 'warden', 'sysadmin']}><Rooms /></RoleRoute>} />
-            <Route path="/fees" element={<RoleRoute roles={['admin', 'accounts', 'sysadmin']}><Fees /></RoleRoute>} />
+            <Route path="/fees" element={<RoleRoute roles={['admin', 'accounts', 'sysadmin', 'student']}><Fees /></RoleRoute>} />
             <Route path="/maintenance" element={<Maintenance />} />
+            <Route path="/complaints" element={<RoleRoute roles={['admin', 'warden', 'sysadmin', 'student']}><Complaints /></RoleRoute>} />
             <Route path="/occupancy" element={<RoleRoute roles={['admin', 'warden', 'sysadmin']}><Occupancy /></RoleRoute>} />
             <Route path="/disciplinary" element={<RoleRoute roles={['admin', 'warden', 'sysadmin']}><Disciplinary /></RoleRoute>} />
             <Route path="/reports" element={<RoleRoute roles={['admin', 'warden', 'sysadmin', 'accounts']}><Reports /></RoleRoute>} />
@@ -74,6 +77,7 @@ function AppLayout() {
 export default function App() {
   return (
     <AuthProvider>
+      <Toaster position="top-right" />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
