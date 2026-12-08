@@ -18,6 +18,8 @@ function queryOne(sql, params = []) {
   return rows[0] || null;
 }
 
+let txDepth = 0;
+
 function run(sql, params = []) {
   const db = getDb();
   const stmt = db.prepare(sql);
@@ -27,20 +29,28 @@ function run(sql, params = []) {
   const info = db.exec("SELECT last_insert_rowid() as id, changes() as changes");
   const lastId = info[0]?.values[0]?.[0] || 0;
   const changes = info[0]?.values[0]?.[1] || 0;
-  saveDb();
+  if (txDepth === 0) saveDb();
   return { lastInsertRowid: lastId, changes };
 }
 
 function transaction(fn) {
   const db = getDb();
-  db.run('BEGIN TRANSACTION');
+  const isOuter = txDepth === 0;
+  if (isOuter) db.run('BEGIN TRANSACTION');
+  txDepth += 1;
   try {
     const result = fn();
-    db.run('COMMIT');
-    saveDb();
+    txDepth -= 1;
+    if (isOuter) {
+      db.run('COMMIT');
+      saveDb();
+    }
     return result;
   } catch (err) {
-    db.run('ROLLBACK');
+    txDepth -= 1;
+    if (isOuter) {
+      try { db.run('ROLLBACK'); } catch {}
+    }
     throw err;
   }
 }
