@@ -24,10 +24,10 @@ function run(sql, params = []) {
   if (params.length) stmt.bind(params.map(p => p === undefined ? null : p));
   stmt.step();
   stmt.free();
-  saveDb();
   const info = db.exec("SELECT last_insert_rowid() as id, changes() as changes");
   const lastId = info[0]?.values[0]?.[0] || 0;
   const changes = info[0]?.values[0]?.[1] || 0;
+  saveDb();
   return { lastInsertRowid: lastId, changes };
 }
 
