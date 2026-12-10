@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { HiPlus } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
+import { buildMaintenancePayload } from '../utils/maintenance';
 
 const categories = ['Electrical', 'Plumbing', 'Furniture', 'Cleaning', 'Internet', 'AC/Fan', 'Other'];
 const priorities = ['Low', 'Medium', 'High', 'Urgent'];
@@ -14,13 +15,25 @@ export default function Maintenance() {
   const [showAdd, setShowAdd] = useState(false);
   const [showUpdate, setShowUpdate] = useState(null);
   const [form, setForm] = useState({});
+  const [studentInfo, setStudentInfo] = useState(user?.student || null);
 
   const load = () => api.get('/maintenance' + (filter ? `?status=${filter}` : '')).then(r => setRequests(r.data));
   useEffect(() => { load(); }, [filter]);
 
+  const openAddModal = async () => {
+    setForm({ priority: 'Medium' });
+    setShowAdd(true);
+    try {
+      const { data } = await api.get('/auth/me');
+      if (data?.student) setStudentInfo(data.student);
+    } catch {
+      // Keep existing user.student fallback if /auth/me fails
+    }
+  };
+
   const handleSubmit = async () => {
     try {
-      await api.post('/maintenance', form);
+      await api.post('/maintenance', buildMaintenancePayload(form));
       setShowAdd(false); setForm({}); load();
     } catch (e) { alert(e.response?.data?.error || 'Error'); }
   };
@@ -36,7 +49,7 @@ export default function Maintenance() {
     <div className="fade-in">
       <div className="page-header">
         <div><div className="page-title">Maintenance Requests</div><div className="page-subtitle">{requests.length} requests</div></div>
-        {user?.role === 'student' && <button className="btn btn-primary" onClick={() => { setForm({ student_id: user.student?.id, room_id: user.student?.room_id }); setShowAdd(true); }}><HiPlus /> New Request</button>}
+        {user?.role === 'student' && <button className="btn btn-primary" onClick={openAddModal}><HiPlus /> New Request</button>}
       </div>
       <div className="filters">
         {['', ...statuses].map(s => <button key={s} className={`btn btn-sm ${filter === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFilter(s)}>{s || 'All'}</button>)}
@@ -60,12 +73,21 @@ export default function Maintenance() {
         <div className="modal-overlay" onClick={() => setShowAdd(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header"><h2 className="modal-title">New Maintenance Request</h2><button className="modal-close" onClick={() => setShowAdd(false)}>×</button></div>
+            {studentInfo?.room_id ? (
+              <div style={{ marginBottom: 12, fontSize: 13, color: 'var(--text-secondary)' }}>
+                Allocated Room: <strong>{studentInfo.room_number}</strong>{studentInfo.hostel_name ? ` (${studentInfo.hostel_name})` : ''}
+              </div>
+            ) : (
+              <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 6, background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontSize: 13 }}>
+                No active room allocation found for your account. Please contact the hostel office.
+              </div>
+            )}
             <div className="form-row">
               <div className="form-group"><label className="form-label">Category</label><select className="form-select" value={form.category || ''} onChange={e => setForm({ ...form, category: e.target.value })}><option value="">Select</option>{categories.map(c => <option key={c}>{c}</option>)}</select></div>
               <div className="form-group"><label className="form-label">Priority</label><select className="form-select" value={form.priority || 'Medium'} onChange={e => setForm({ ...form, priority: e.target.value })}>{priorities.map(p => <option key={p}>{p}</option>)}</select></div>
             </div>
             <div className="form-group"><label className="form-label">Description</label><textarea className="form-input" rows={3} value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Describe the issue..." /></div>
-            <div className="modal-footer"><button className="btn btn-outline" onClick={() => setShowAdd(false)}>Cancel</button><button className="btn btn-primary" onClick={handleSubmit}>Submit</button></div>
+            <div className="modal-footer"><button className="btn btn-outline" onClick={() => setShowAdd(false)}>Cancel</button><button className="btn btn-primary" onClick={handleSubmit} disabled={!studentInfo?.room_id}>Submit</button></div>
           </div>
         </div>
       )}

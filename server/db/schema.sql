@@ -3,15 +3,16 @@ PRAGMA foreign_keys = ON;
 
 -- ─── M1: Users & Roles ──────────────────────────────────────
 CREATE TABLE IF NOT EXISTS users (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    name        TEXT NOT NULL,
-    email       TEXT NOT NULL UNIQUE,
-    password    TEXT NOT NULL,
-    role        TEXT NOT NULL CHECK(role IN ('student','warden','admin','sysadmin','accounts')),
-    avatar_url  TEXT,
-    is_active   INTEGER NOT NULL DEFAULT 1,
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    email           TEXT NOT NULL UNIQUE,
+    password        TEXT NOT NULL,
+    role            TEXT NOT NULL CHECK(role IN ('student','warden','admin','sysadmin','accounts')),
+    avatar_url      TEXT,
+    is_active       INTEGER NOT NULL DEFAULT 1,
+    email_verified  INTEGER NOT NULL DEFAULT 0,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ─── M2: Students ───────────────────────────────────────────
@@ -171,3 +172,81 @@ CREATE INDEX IF NOT EXISTS idx_maint_student ON maintenance_requests(student_id)
 CREATE INDEX IF NOT EXISTS idx_disc_student ON disciplinary_records(student_id);
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alloc_one_active_per_student ON room_allocations(student_id) WHERE status = 'Active';
+
+-- ─── Phase 2: Staff Profiles, Invitations, Verification, Resets, Complaints ───
+CREATE TABLE IF NOT EXISTS staff_profiles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL UNIQUE REFERENCES users(id),
+    employee_id TEXT UNIQUE,
+    department  TEXT,
+    designation TEXT,
+    phone       TEXT,
+    joined_at   DATE,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS staff_invitations (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    email       TEXT NOT NULL,
+    role        TEXT NOT NULL CHECK(role IN ('warden','admin','sysadmin','accounts')),
+    token_hash  TEXT NOT NULL UNIQUE,
+    invited_by  INTEGER NOT NULL REFERENCES users(id),
+    expires_at  DATETIME NOT NULL,
+    accepted_at DATETIME,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    email       TEXT NOT NULL,
+    otp_hash    TEXT NOT NULL,
+    expires_at  DATETIME NOT NULL,
+    verified_at DATETIME,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    token_hash  TEXT NOT NULL UNIQUE,
+    expires_at  DATETIME NOT NULL,
+    used_at     DATETIME,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS complaints (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id      INTEGER NOT NULL REFERENCES students(id),
+    category        TEXT NOT NULL CHECK(category IN ('Mess','Discipline','Noise','Safety','Facilities','Other')),
+    subject         TEXT NOT NULL,
+    description     TEXT NOT NULL,
+    status          TEXT NOT NULL CHECK(status IN ('Open','In Review','Resolved','Dismissed')) DEFAULT 'Open',
+    resolution_note TEXT,
+    handled_by      INTEGER REFERENCES users(id),
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    resolved_at     DATETIME
+);
+
+CREATE INDEX IF NOT EXISTS idx_staff_user ON staff_profiles(user_id);
+CREATE INDEX IF NOT EXISTS idx_invite_email ON staff_invitations(email);
+CREATE INDEX IF NOT EXISTS idx_email_verif_user ON email_verifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_pw_reset_user ON password_resets(user_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_student ON complaints(student_id);
+
+-- ─── Phase 3: Server-Side Sessions ──────────────────────────
+CREATE TABLE IF NOT EXISTS sessions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    token_hash  TEXT NOT NULL UNIQUE,
+    csrf_token  TEXT NOT NULL,
+    expires_at  DATETIME NOT NULL,
+    revoked_at  DATETIME,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);

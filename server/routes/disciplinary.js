@@ -1,14 +1,22 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
 const { authenticate, authorize } = require('../middleware/auth');
+const { ROLE_GROUPS } = require('../utils/rbac');
 const router = express.Router();
 router.use(authenticate);
 
-router.get('/', (req, res) => {
-  res.json(queryAll(`SELECT dr.*, s.reg_no, u.name as student_name, u2.name as reported_by_name
+router.get('/', authorize([...ROLE_GROUPS.HOSTEL_STAFF, 'student']), (req, res) => {
+  let q = `SELECT dr.*, s.reg_no, u.name as student_name, u2.name as reported_by_name
     FROM disciplinary_records dr JOIN students s ON dr.student_id = s.id
-    JOIN users u ON s.user_id = u.id LEFT JOIN users u2 ON dr.reported_by = u2.id
-    ORDER BY dr.incident_date DESC`));
+    JOIN users u ON s.user_id = u.id LEFT JOIN users u2 ON dr.reported_by = u2.id`;
+  const p = [];
+  if (req.user.role === 'student') {
+    const st = queryOne('SELECT id FROM students WHERE user_id = ?', [req.user.id]);
+    q += ' WHERE dr.student_id = ?';
+    p.push(st?.id || -1);
+  }
+  q += ' ORDER BY dr.incident_date DESC';
+  res.json(queryAll(q, p));
 });
 
 router.post('/', authorize('admin', 'warden', 'sysadmin'), (req, res) => {

@@ -1,8 +1,9 @@
 const express = require('express');
 const { queryAll, queryOne } = require('../db/helpers');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
+const { ROLE_GROUPS } = require('../utils/rbac');
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, authorize(ROLE_GROUPS.STAFF));
 
 router.get('/', (req, res) => {
   const s = {

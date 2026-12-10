@@ -1,6 +1,8 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validate');
+const { ROLE_GROUPS } = require('../utils/rbac');
 const router = express.Router();
 router.use(authenticate);
 
@@ -11,6 +13,11 @@ router.get('/', (req, res) => {
 });
 
 router.put('/:id/read', (req, res) => {
+  const notif = queryOne('SELECT id, user_id FROM notifications WHERE id = ?', [+req.params.id]);
+  if (!notif) return res.status(404).json({ error: 'Notification not found' });
+  if (notif.user_id !== null && notif.user_id !== req.user.id) {
+    return res.status(403).json({ error: 'Insufficient permissions' });
+  }
   run('UPDATE notifications SET is_read = 1 WHERE id = ?', [+req.params.id]);
   res.json({ message: 'Read' });
 });
@@ -20,10 +27,18 @@ router.put('/read-all', (req, res) => {
   res.json({ message: 'All read' });
 });
 
-router.post('/', (req, res) => {
-  const { user_id, title, message, type } = req.body;
-  const r = run('INSERT INTO notifications (user_id,title,message,type) VALUES (?,?,?,?)', [user_id||null, title, message, type||'Announcement']);
-  res.status(201).json({ id: r.lastInsertRowid });
-});
+router.post(
+  '/',
+  authorize(ROLE_GROUPS.STAFF),
+  validateBody({
+    title: { required: true, type: 'string' },
+    message: { required: true, type: 'string' },
+  }),
+  (req, res) => {
+    const { user_id, title, message, type } = req.body;
+    const r = run('INSERT INTO notifications (user_id,title,message,type) VALUES (?,?,?,?)', [user_id||null, title, message, type||'Announcement']);
+    res.status(201).json({ id: r.lastInsertRowid });
+  }
+);
 
 module.exports = router;

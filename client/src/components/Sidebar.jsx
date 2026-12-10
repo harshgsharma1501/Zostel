@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HiHome, HiUsers, HiKey, HiCurrencyRupee, HiChartBar, HiViewGrid, HiShieldExclamation, HiBell, HiCog } from 'react-icons/hi';
+import { HiHome, HiUsers, HiKey, HiCurrencyRupee, HiChartBar, HiViewGrid, HiShieldExclamation, HiBell, HiCog, HiChatAlt2 } from 'react-icons/hi';
 
 const allLinks = [
   { section: 'Main', items: [
@@ -9,8 +9,9 @@ const allLinks = [
   { section: 'Management', items: [
     { to: '/students', icon: HiUsers, label: 'Students', roles: ['admin','warden','sysadmin'] },
     { to: '/rooms', icon: HiKey, label: 'Room Allocation', roles: ['admin','warden','sysadmin'] },
-    { to: '/fees', icon: HiCurrencyRupee, label: 'Fee Payment', roles: ['admin','accounts','sysadmin'] },
+    { to: '/fees', icon: HiCurrencyRupee, label: 'Fee Payment', roles: ['admin','accounts','sysadmin','student'] },
     { to: '/maintenance', icon: HiCog, label: 'Maintenance', roles: null },
+    { to: '/complaints', icon: HiChatAlt2, label: 'Complaints', roles: ['admin','warden','sysadmin','student'] },
   ]},
   { section: 'Monitoring', items: [
     { to: '/occupancy', icon: HiViewGrid, label: 'Occupancy', roles: ['admin','warden','sysadmin'] },
