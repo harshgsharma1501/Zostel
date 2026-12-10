@@ -245,15 +245,25 @@ npm run build
 
 - **Live Application**: https://vjti-hostel.vercel.app
 - **API Health Endpoint**: https://zostel-api.onrender.com/api/health
+<img width="1876" height="866" alt="image" src="https://github.com/user-attachments/assets/0278db66-42a4-4bd1-888d-99c8ff91aa35" />
+
 
 <img width="1917" height="877" alt="Screenshot 2026-12-10 154509" src="https://github.com/user-attachments/assets/22264a2c-aa22-41fe-83e8-36bb82754d91" />
+
 <img width="1913" height="873" alt="Screenshot 2026-12-10 154525" src="https://github.com/user-attachments/assets/478fe6d2-8d73-4454-adbf-00f25b553d13" />
+
 <img width="1908" height="873" alt="Screenshot 2026-12-10 154549" src="https://github.com/user-attachments/assets/6751a0d2-5aaa-4a73-862c-867a00de0dc6" />
+
 <img width="1917" height="867" alt="Screenshot 2026-12-10 154603" src="https://github.com/user-attachments/assets/154318ef-72b4-4903-99cd-0e21e45259a9" />
+
 <img width="1916" height="872" alt="Screenshot 2026-12-10 154613" src="https://github.com/user-attachments/assets/e24aa30c-49d0-43c5-a854-5b7e697e68bf" />
+
 <img width="1917" height="877" alt="Screenshot 2026-12-10 154624" src="https://github.com/user-attachments/assets/37025b71-dc7c-4f67-8509-5d40c53815dd" />
+
 <img width="1917" height="880" alt="Screenshot 2026-12-10 154634" src="https://github.com/user-attachments/assets/2dd6bdbf-4bbb-4234-8e86-74b152f6cf27" />
+
 <img width="1912" height="877" alt="Screenshot 2026-12-10 154644" src="https://github.com/user-attachments/assets/29600026-03ef-4bc7-acf0-b71b1d226c81" />
+
 <img width="1912" height="876" alt="Screenshot 2026-12-10 154659" src="https://github.com/user-attachments/assets/c9cd7c98-2677-4dfb-bc99-6172335f279d" />
 
 <img width="1915" height="877" alt="Screenshot 2026-12-10 154753" src="https://github.com/user-attachments/assets/4faf03ee-489e-4b3f-883a-6a236e4019d2" />
