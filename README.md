@@ -1,7 +1,7 @@
 # Zostel — Smart Hostel Management Information System (MIS)
 
-**Author:** Harsh Sharma | **Reg. No.:** 231070064  
-**Live Frontend (Vercel):** https://zostel-harshgsharma1501.vercel.app  
+**Author:** Harsh Sharma
+**Live Frontend (Vercel):** https://vjti-hostel.vercel.app  
 **Live Backend API (Render):** https://zostel-api.onrender.com/api/health
 
 Zostel is a full-stack Hostel Management Information System designed for educational institutions (configured for VJTI institutional email verification). It digitizes student onboarding, room allocation, fee tracking, maintenance requests, complaints, disciplinary records, notifications, and administrative configuration with strict role-based access control (RBAC).
@@ -243,8 +243,27 @@ npm run build
 
 ## Screenshots & Demo
 
-- **Live Application**: https://zostel-harshgsharma1501.vercel.app
+- **Live Application**: https://vjti-hostel.vercel.app
 - **API Health Endpoint**: https://zostel-api.onrender.com/api/health
+
+<img width="1917" height="877" alt="Screenshot 2026-12-10 154509" src="https://github.com/user-attachments/assets/22264a2c-aa22-41fe-83e8-36bb82754d91" />
+<img width="1913" height="873" alt="Screenshot 2026-12-10 154525" src="https://github.com/user-attachments/assets/478fe6d2-8d73-4454-adbf-00f25b553d13" />
+<img width="1908" height="873" alt="Screenshot 2026-12-10 154549" src="https://github.com/user-attachments/assets/6751a0d2-5aaa-4a73-862c-867a00de0dc6" />
+<img width="1917" height="867" alt="Screenshot 2026-12-10 154603" src="https://github.com/user-attachments/assets/154318ef-72b4-4903-99cd-0e21e45259a9" />
+<img width="1916" height="872" alt="Screenshot 2026-12-10 154613" src="https://github.com/user-attachments/assets/e24aa30c-49d0-43c5-a854-5b7e697e68bf" />
+<img width="1917" height="877" alt="Screenshot 2026-12-10 154624" src="https://github.com/user-attachments/assets/37025b71-dc7c-4f67-8509-5d40c53815dd" />
+<img width="1917" height="880" alt="Screenshot 2026-12-10 154634" src="https://github.com/user-attachments/assets/2dd6bdbf-4bbb-4234-8e86-74b152f6cf27" />
+<img width="1912" height="877" alt="Screenshot 2026-12-10 154644" src="https://github.com/user-attachments/assets/29600026-03ef-4bc7-acf0-b71b1d226c81" />
+<img width="1912" height="876" alt="Screenshot 2026-12-10 154659" src="https://github.com/user-attachments/assets/c9cd7c98-2677-4dfb-bc99-6172335f279d" />
+
+<img width="1915" height="877" alt="Screenshot 2026-12-10 154753" src="https://github.com/user-attachments/assets/4faf03ee-489e-4b3f-883a-6a236e4019d2" />
+
+<img width="1917" height="871" alt="Screenshot 2026-12-10 154859" src="https://github.com/user-attachments/assets/5fb23289-7841-4c1f-9dda-6b60c32dc611" />
+
+<img width="1917" height="878" alt="Screenshot 2026-12-10 154805" src="https://github.com/user-attachments/assets/d05edb88-57ba-413e-8e58-7171addff75a" />
+
+<img width="1882" height="871" alt="Screenshot 2026-12-10 154928" src="https://github.com/user-attachments/assets/4303efc4-abe0-49dd-b14f-da9a0f20b580" />
+
 
 
 ---
