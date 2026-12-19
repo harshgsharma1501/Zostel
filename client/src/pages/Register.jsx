@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 const departments = ['Computer Science', 'Information Technology', 'Electronics', 'Mechanical', 'Civil', 'Electrical', 'Production', 'Textile'];
 
@@ -38,9 +39,9 @@ export default function Register() {
           <Link to="/home" style={{ color: 'var(--text-muted)' }}>← Back to Home</Link>
         </div>
         <div className="login-brand">
-          <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Student Registration</h1>
-          <p className="subtitle" style={{ marginBottom: 0 }}>Use your official VJTI email (@vjti.ac.in)</p>
+          <BrandLogo size={54} style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>VJTI FAM · Registration</h1>
+          <p className="subtitle" style={{ marginBottom: 0 }}>Create your student account with your official VJTI email (@vjti.ac.in)</p>
         </div>
         {error && <div className="login-error">{error}</div>}
         <form onSubmit={handleSubmit}>

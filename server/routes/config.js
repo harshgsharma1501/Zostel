@@ -1,11 +1,11 @@
 const express = require('express');
 const { queryAll, run } = require('../db/helpers');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, csrfProtect } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { ROLE_GROUPS } = require('../utils/rbac');
 const { logAudit } = require('../utils/audit');
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, csrfProtect);
 
 router.get('/', authorize(ROLE_GROUPS.ADMIN), (req, res) => res.json(queryAll('SELECT * FROM admin_config ORDER BY category, key')));
 
@@ -20,8 +20,12 @@ router.get('/users', authorize('admin', 'sysadmin'), (req, res) => {
 });
 
 router.put('/users/:id/toggle', authorize('sysadmin'), (req, res) => {
-  run('UPDATE users SET is_active = CASE WHEN is_active=1 THEN 0 ELSE 1 END WHERE id=?', [+req.params.id]);
-  logAudit({ userId: req.user.id, action: 'TOGGLE_USER_ACTIVE', entity: 'users', entityId: +req.params.id, ipAddress: req.ip });
+  const targetId = +req.params.id;
+  if (targetId === req.user.id) {
+    return res.status(400).json({ error: 'Cannot deactivate your own account' });
+  }
+  run('UPDATE users SET is_active = CASE WHEN is_active=1 THEN 0 ELSE 1 END WHERE id=?', [targetId]);
+  logAudit({ userId: req.user.id, action: 'TOGGLE_USER_ACTIVE', entity: 'users', entityId: targetId, ipAddress: req.ip });
   res.json({ message: 'Toggled' });
 });
 

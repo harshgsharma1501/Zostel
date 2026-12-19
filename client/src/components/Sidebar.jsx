@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from './BrandLogo';
 import { HiHome, HiUsers, HiKey, HiCurrencyRupee, HiChartBar, HiViewGrid, HiShieldExclamation, HiBell, HiCog, HiChatAlt2, HiSparkles } from 'react-icons/hi';
 
 const allLinks = [
@@ -34,11 +35,11 @@ export default function Sidebar({ isOpen, mobileOpen = false, onCloseMobile }) {
       <div className={`sidebar-backdrop ${mobileOpen ? 'mobile-open' : ''}`} onClick={onCloseMobile} />
       <aside className={`sidebar ${isOpen ? '' : 'collapsed'} ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="logo">Z</div>
+          <BrandLogo size={38} />
           {isOpen && (
             <div>
-              <h2>Zostel</h2>
-              <span>VJTI Hostel MIS</span>
+              <h2>VJTI FAM</h2>
+              <span>Facilities &amp; Accommodation</span>
             </div>
           )}
         </div>

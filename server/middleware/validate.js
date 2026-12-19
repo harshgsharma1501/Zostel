@@ -25,6 +25,13 @@ function validateBody(rules) {
         errors.push({ field, message: `${field} must be a string` });
       }
 
+      if (typeof val === 'string') {
+        const maxLen = rule.maxLength !== undefined ? rule.maxLength : 2000;
+        if (val.length > maxLen) {
+          errors.push({ field, message: `${field} must be at most ${maxLen} characters` });
+        }
+      }
+
       if (rule.enum && !rule.enum.includes(val)) {
         errors.push({ field, message: `${field} must be one of: ${rule.enum.join(', ')}` });
       }

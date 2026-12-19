@@ -160,9 +160,9 @@ router.post(
       try {
         await sendEmail({
           to: normalizedEmail,
-          subject: 'Zostel Hostel MIS — Verify your VJTI Email',
-          textContent: `Your verification OTP is ${otp}. It expires in 5 minutes.`,
-          htmlContent: `<p>Your Zostel verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
+          subject: 'VJTI FAM — Verify your VJTI Email',
+          textContent: `Your VJTI FAM verification OTP is ${otp}. It expires in 5 minutes.`,
+          htmlContent: `<p>Your VJTI FAM verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
         });
       } catch (emailErr) {
         if (isNewUser) {
@@ -281,9 +281,9 @@ router.post(
 
       await sendEmail({
         to: normalizedEmail,
-        subject: 'Zostel Hostel MIS — New Verification OTP',
-        textContent: `Your new verification OTP is ${otp}. It expires in 5 minutes.`,
-        htmlContent: `<p>Your new Zostel verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
+        subject: 'VJTI FAM — New Verification OTP',
+        textContent: `Your new VJTI FAM verification OTP is ${otp}. It expires in 5 minutes.`,
+        htmlContent: `<p>Your new VJTI FAM verification OTP is <strong>${otp}</strong>. It expires in 5 minutes.</p>`,
       });
 
       res.json({ message: 'A new OTP has been sent to your email.' });
@@ -388,7 +388,7 @@ router.post(
       const resetLink = `${config.appBaseUrl}/reset-password?token=${rawToken}`;
       await sendEmail({
         to: user.email,
-        subject: 'Zostel Hostel MIS — Password Reset',
+        subject: 'VJTI FAM — Password Reset',
         textContent: `Reset your password using this link (valid for 15 minutes): ${resetLink}`,
         htmlContent: `<p>Reset your password using this link (valid for 15 minutes): <a href="${resetLink}">${resetLink}</a></p>`,
       });
@@ -438,9 +438,9 @@ router.post(
 
       await sendEmail({
         to: record.email,
-        subject: 'Zostel Hostel MIS — Password Changed',
-        textContent: 'Your Zostel account password has been successfully reset.',
-        htmlContent: '<p>Your Zostel account password has been successfully reset.</p>',
+        subject: 'VJTI FAM — Password Changed',
+        textContent: 'Your VJTI FAM account password has been successfully reset.',
+        htmlContent: '<p>Your VJTI FAM account password has been successfully reset.</p>',
       });
 
       res.json({ message: 'Password has been reset successfully. Please log in with your new password.' });

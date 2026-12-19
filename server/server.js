@@ -5,7 +5,6 @@ const logger = require('./utils/logger');
 const { initDb } = require('./db/database');
 const { queryOne } = require('./db/helpers');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
-const { csrfProtect } = require('./middleware/auth');
 const { securityHeaders } = require('./middleware/security');
 
 const app = express();
@@ -20,7 +19,6 @@ app.use(express.json({ limit: '100kb' }));
 app.use('/api/public', require('./routes/public'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin/invitations', require('./routes/adminInvitations'));
-app.use(csrfProtect);
 app.use('/api/students', require('./routes/students'));
 app.use('/api/rooms', require('./routes/rooms'));
 app.use('/api/fees', require('./routes/fees'));

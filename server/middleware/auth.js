@@ -31,13 +31,13 @@ function authenticate(req, res, next) {
   const header = req.headers.authorization;
   const bearerToken = header && header.startsWith('Bearer ') ? header.split(' ')[1] : null;
 
-  const rawToken = cookieToken || bearerToken;
+  const rawToken = bearerToken || cookieToken;
   if (!rawToken) {
     return res.status(401).json({ error: 'Authentication required' });
   }
 
   try {
-    const decoded = jwt.verify(rawToken, SECRET);
+    const decoded = jwt.verify(rawToken, SECRET, { algorithms: ['HS256'] });
 
     if (decoded.sid) {
       const session = queryOne(
@@ -51,7 +51,13 @@ function authenticate(req, res, next) {
         return res.status(401).json({ error: 'Session expired or revoked' });
       }
       req.session = session;
-      req.authViaCookie = Boolean(cookieToken && !bearerToken);
+      req.authViaCookie = Boolean(!bearerToken && cookieToken);
+    } else {
+      const activeUser = queryOne('SELECT is_active, role FROM users WHERE id = ?', [decoded.id]);
+      if (!activeUser || !activeUser.is_active) {
+        return res.status(401).json({ error: 'Account is inactive or not found' });
+      }
+      req.authViaCookie = Boolean(!bearerToken && cookieToken);
     }
 
     req.user = decoded;
@@ -66,8 +72,11 @@ function csrfProtect(req, res, next) {
   if (safeMethods.includes(req.method)) return next();
 
   if (req.authViaCookie && req.session) {
-    const csrfHeader = req.headers['x-csrf-token'];
-    if (!csrfHeader || csrfHeader !== req.session.csrf_token) {
+    const csrfHeader = String(req.headers['x-csrf-token'] || '');
+    const expected = String(req.session.csrf_token || '');
+    const a = Buffer.from(csrfHeader, 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    if (!csrfHeader || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       return res.status(403).json({ error: 'Invalid CSRF token', code: 'CSRF_INVALID' });
     }
   }

@@ -58,7 +58,7 @@ function RoleRoute({ roles, children }) {
 
 function AppLayout() {
   const location = useLocation();
-  const title = titles[location.pathname] || 'Zostel — Smart Hostel MIS';
+  const title = titles[location.pathname] || 'VJTI FAM — Facilities & Accommodation Management';
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
 

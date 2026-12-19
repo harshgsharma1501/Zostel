@@ -16,6 +16,7 @@ import api from '../utils/api';
 import { CAMPUS_BUILDINGS, CAMPUS_FALLBACK_ANNOUNCEMENTS, CAMPUS_HISTORY, GALLERY_SLOTS } from '../data/campusBuildings';
 import BuildingDetailPanel from '../components/campus/BuildingDetailPanel';
 import CampusGallery from '../components/campus/CampusGallery';
+import BrandLogo from '../components/BrandLogo';
 
 const HostelCampus3D = lazy(() => import('../components/campus/HostelCampus3D'));
 
@@ -104,11 +105,11 @@ export default function Landing() {
       {/* Sticky Cinematic Navbar */}
       <nav className="landing-nav">
         <div className="landing-container landing-nav-inner">
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#F4F5F0' }}>
-            <div className="login-logo" style={{ width: 38, height: 38, fontSize: 18, margin: 0, borderRadius: 11 }}>Z</div>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#FAF8F3' }}>
+            <BrandLogo size={38} />
             <div>
-              <div style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1 }}>Zostel · VJTI</div>
-              <div style={{ fontSize: 11, color: '#94a3b8' }}>3D Interactive Hostel Campus</div>
+              <div style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1 }}>VJTI FAM</div>
+              <div style={{ fontSize: 11, color: '#94a3b8' }}>Facilities &amp; Accommodation Management</div>
             </div>
           </Link>
           <div className="landing-links">
@@ -138,11 +139,10 @@ export default function Landing() {
                 <HiOfficeBuilding /> {campusData?.institution || 'Veermata Jijabai Technological Institute (VJTI)'}
               </div>
               <h1 className="landing-title" style={{ marginBottom: 10 }}>
-                Explore Your Campus. <span>Discover Your Home.</span>
+                Managing Spaces. <span>Building Community.</span>
               </h1>
               <p className="landing-lead" style={{ marginBottom: 16, maxWidth: 680 }}>
-                Navigate an interactive 3D miniature of the VJTI residential campus. Click any hostel block —
-                <strong> A, B, C, D, E, or PG</strong> — to inspect verified capacities, maintenance logs, timelines, and campus life.
+                <strong>VJTI FAM (Facilities &amp; Accommodation Management)</strong> — Explore an interactive 3D miniature of the VJTI residential campus. Click any hostel block (<strong>A, B, C, D, E, or PG</strong>) to inspect capacities, maintenance logs, timelines, and campus life.
               </p>
             </div>
 
@@ -379,7 +379,7 @@ export default function Landing() {
 
       <footer style={{ borderTop: '1px solid rgba(148,163,184,0.14)', padding: '28px 0', fontSize: 13, color: '#94a3b8' }}>
         <div className="landing-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div>© {new Date().getFullYear()} Zostel — VJTI Hostel Management System · {campusData?.contact || 'Matunga, Mumbai'}</div>
+          <div>© {new Date().getFullYear()} VJTI FAM — Facilities &amp; Accommodation Management · {campusData?.contact || 'VJTI, Matunga, Mumbai'}</div>
           <div style={{ display: 'flex', gap: 20 }}>
             <Link to="/login" style={{ color: '#cbd5e1' }}>Student / Admin Login</Link>
             <Link to="/register" style={{ color: '#cbd5e1' }}>Student Registration</Link>

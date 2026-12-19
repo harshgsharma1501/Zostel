@@ -2,14 +2,14 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { queryAll, queryOne, run, transaction } = require('../db/helpers');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, csrfProtect } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { ROLE_GROUPS, isStaffOrAdmin } = require('../utils/rbac');
 const { logAudit } = require('../utils/audit');
 const { BadRequestError, ForbiddenError, NotFoundError, ConflictError } = require('../utils/errors');
 
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, csrfProtect);
 
 // ─── Student Self-Dashboard & Profile ────────────────────────
 router.get('/me/dashboard', (req, res, next) => {

@@ -33,7 +33,7 @@ const chartOpts = {
   },
 };
 
-function RingGauge({ percent, label, color = '#c5f467' }) {
+function RingGauge({ percent, label, color = '#d4af37' }) {
   const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
   const r = 32;
   const c = 2 * Math.PI * r;
@@ -172,7 +172,7 @@ function StudentDashboard() {
         <div className="bento-hero-pass">
           <RingGauge percent={profileComplete} label="Profile readiness" />
           <div>
-            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: '#c5f467', fontWeight: 700 }}>
+            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: '#d4af37', fontWeight: 700 }}>
               Digital Room Pass
             </div>
             <div style={{ fontSize: 22, fontWeight: 800, color: '#f4f5f0', lineHeight: 1.2, marginTop: 2 }}>
@@ -431,7 +431,7 @@ export default function Dashboard() {
     { label: 'Disciplinary Cases', value: stats.disciplinary_open, icon: HiShieldExclamation, color: 'orange', to: isWardenOrAdmin ? '/disciplinary' : '/reports' },
   ];
 
-  const palette = ['#c5f467', '#38bdf8', '#10b981', '#f59e0b', '#f43f5e'];
+  const palette = ['#d4af37', '#38bdf8', '#10b981', '#f59e0b', '#e2b94b'];
 
   const feeChartData = {
     labels: stats.fee_by_status?.map(f => f.status) || [],
@@ -440,7 +440,7 @@ export default function Dashboard() {
 
   const maintChartData = {
     labels: stats.maintenance_by_category?.map(m => m.category) || [],
-    datasets: [{ label: 'Requests', data: stats.maintenance_by_category?.map(m => m.count) || [], backgroundColor: '#c5f467', borderRadius: 8, barThickness: 26 }],
+    datasets: [{ label: 'Requests', data: stats.maintenance_by_category?.map(m => m.count) || [], backgroundColor: '#d4af37', borderRadius: 8, barThickness: 26 }],
   };
 
   const deptChartData = {
@@ -471,7 +471,7 @@ export default function Dashboard() {
         <div className="bento-hero-pass">
           <RingGauge percent={stats.occupancy_percent} label="Hostel Occupancy" />
           <div>
-            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: '#c5f467', fontWeight: 700 }}>
+            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: '#d4af37', fontWeight: 700 }}>
               Live Occupancy
             </div>
             <div style={{ fontSize: 22, fontWeight: 800, color: '#f4f5f0', lineHeight: 1.2, marginTop: 2 }}>

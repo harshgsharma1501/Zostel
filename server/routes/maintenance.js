@@ -1,8 +1,9 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, csrfProtect } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validate');
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, csrfProtect);
 
 router.get('/', (req, res) => {
   let q = `SELECT mr.*, s.reg_no, u.name as student_name, r.room_number, h.name as hostel_name
@@ -63,22 +64,37 @@ router.post('/', (req, res) => {
   }
 
   try {
+    const allowedPriorities = ['Low', 'Medium', 'High', 'Urgent'];
+    const safePriority = allowedPriorities.includes(priority) ? priority : 'Medium';
     const r = run(
       'INSERT INTO maintenance_requests (student_id,room_id,category,description,priority) VALUES (?,?,?,?,?)',
-      [student.id, allocation.room_id, category, String(description).trim(), priority || 'Medium']
+      [student.id, allocation.room_id, String(category).trim(), String(description).trim(), safePriority]
     );
     res.status(201).json({ id: r.lastInsertRowid, room_id: allocation.room_id, message: 'Submitted' });
-  } catch (e) { res.status(400).json({ error: e.message }); }
+  } catch {
+    res.status(400).json({ error: 'Could not submit maintenance request' });
+  }
 });
 
-router.put('/:id', authorize('admin', 'warden', 'sysadmin'), (req, res) => {
-  const { status, assigned_to, resolution_note } = req.body;
-  let extra = '';
-  if (status === 'Resolved') extra = ", resolved_at = datetime('now')";
-  if (status === 'Closed') extra = ", closed_at = datetime('now')";
-  run(`UPDATE maintenance_requests SET status=COALESCE(?,status),assigned_to=COALESCE(?,assigned_to),resolution_note=COALESCE(?,resolution_note)${extra} WHERE id=?`,
-    [status, assigned_to, resolution_note, +req.params.id]);
-  res.json({ message: 'Updated' });
-});
+router.put(
+  '/:id',
+  authorize('admin', 'warden', 'sysadmin'),
+  validateBody({
+    status: { type: 'string', enum: ['Submitted', 'In Progress', 'Resolved', 'Closed'] },
+    assigned_to: { type: 'string', maxLength: 120 },
+    resolution_note: { type: 'string', maxLength: 1000 },
+  }),
+  (req, res) => {
+    const existing = queryOne('SELECT id FROM maintenance_requests WHERE id = ?', [+req.params.id]);
+    if (!existing) return res.status(404).json({ error: 'Maintenance request not found' });
+    const { status, assigned_to, resolution_note } = req.body;
+    let extra = '';
+    if (status === 'Resolved') extra = ", resolved_at = datetime('now')";
+    if (status === 'Closed') extra = ", closed_at = datetime('now')";
+    run(`UPDATE maintenance_requests SET status=COALESCE(?,status),assigned_to=COALESCE(?,assigned_to),resolution_note=COALESCE(?,resolution_note)${extra} WHERE id=?`,
+      [status || null, assigned_to || null, resolution_note || null, existing.id]);
+    res.json({ message: 'Updated' });
+  }
+);
 
 module.exports = router;

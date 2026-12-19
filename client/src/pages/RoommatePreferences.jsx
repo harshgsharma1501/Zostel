@@ -304,7 +304,7 @@ export default function RoommatePreferences() {
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ marginTop: 3 }} />
                 <span>
-                  <strong>Consent (DPDP Act 2023):</strong> I consent to Zostel processing these preferences solely for hostel room allocation. Raw answers are never shared with other students, and I may withdraw consent and delete my preferences at any time.
+                  <strong>Consent (DPDP Act 2023):</strong> I consent to VJTI FAM processing these preferences solely for hostel room allocation. Raw answers are never shared with other students, and I may withdraw consent and delete my preferences at any time.
                 </span>
               </label>
             </div>

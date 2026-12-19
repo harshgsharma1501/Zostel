@@ -1,10 +1,13 @@
-# Zostel — Smart Hostel Management Information System (MIS)
+# VJTI FAM — Facilities & Accommodation Management
 
-**Author:** Harsh Sharma
+*Managing Spaces. Building Community.*
+
+**Author:** Harsh Sharma  
+**Institution:** Veermata Jijabai Technological Institute (VJTI), Mumbai  
 **Live Frontend (Vercel):** https://vjti-hostel.vercel.app  
 **Live Backend API (Render):** https://zostel-api.onrender.com/api/health
 
-Zostel is a full-stack Hostel Management Information System designed for educational institutions (configured for VJTI institutional email verification). It digitizes student onboarding, room allocation, fee tracking, maintenance requests, complaints, disciplinary records, notifications, and administrative configuration with strict role-based access control (RBAC).
+VJTI FAM (Facilities & Accommodation Management) is a centralized full-stack hostel operations and accommodation platform for Veermata Jijabai Technological Institute (VJTI), Mumbai. It digitizes student onboarding, room allocation, fee tracking, maintenance requests, complaints, disciplinary records, notifications, smart roommate matching, and administrative configuration with strict role-based access control (RBAC).
 
 ---
 
@@ -66,7 +69,7 @@ Zostel is a full-stack Hostel Management Information System designed for educati
 
 ## Architecture
 
-Zostel uses a decoupled client-server architecture:
+VJTI FAM uses a decoupled client-server architecture:
 1. **Frontend (React + Vite)** communicates with `/api/*` via Axios (`withCredentials: true`). On Vercel, `client/vercel.json` proxies `/api/*` to the Render backend and falls back to `/index.html` for SPA routes.
 2. **Backend (Express)** applies security headers, CORS, JSON size limits, rate limiters, JWT/session authentication, CSRF validation, role-based authorization (`authorize`), and request body validation (`validateBody`).
 3. **Database (`sql.js`)** persists relational tables (`users`, `students`, `staff_profiles`, `staff_invitations`, `email_verifications`, `password_resets`, `sessions`, `hostels`, `rooms`, `room_allocations`, `fee_types`, `fee_payments`, `maintenance_requests`, `complaints`, `disciplinary_records`, `notifications`, `admin_config`, `audit_log`) with foreign-key enforcement and transaction wrappers.
@@ -176,7 +179,7 @@ CORS_ORIGIN=http://localhost:3000
 APP_BASE_URL=http://localhost:3000
 BREVO_API_KEY=your-brevo-api-key
 BREVO_SENDER_EMAIL=noreply@vjti.ac.in
-BREVO_SENDER_NAME=Zostel Hostel MIS
+BREVO_SENDER_NAME=VJTI FAM
 SENTRY_DSN=
 ```
 
@@ -290,7 +293,7 @@ npm run build
 
 ## Smart Roommate Matching
 
-Zostel includes a pure, unit-testable roommate compatibility and global room-allocation engine (`server/services/matching/`) paired with student questionnaires, warden preview/commit/rollback workflows, and admin weight configuration.
+VJTI FAM includes a pure, unit-testable roommate compatibility and global room-allocation engine (`server/services/matching/`) paired with student questionnaires, warden preview/commit/rollback workflows, and admin weight configuration.
 
 ### 1. Hard Constraints & Eligibility
 - **Pool Partitioning**: Students are grouped by eligible hostel (`Boys` / `Girls`) across `Double` and `Triple`+ rooms (`Single` and `Maintenance` rooms are excluded). Students with unspecified/`Other` gender or completeness below `minCompleteness` are routed to a `manualReview` list.
