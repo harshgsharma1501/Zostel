@@ -283,6 +283,46 @@ npm run build
 - **PostgreSQL Runtime Driver**: Switch runtime queries from `sql.js` to Neon PostgreSQL (`DATABASE_URL` is already provisioned and documented in config/deployment).
 - **Online Payment Gateway**: Integrate a real payment gateway (e.g., Razorpay/Stripe) with webhook verification for self-service student fee payments.
 - **End-to-End Browser Tests**: Add Playwright/Cypress E2E tests covering full UI flows.
+- **Post-Move Satisfaction Survey (30-Day)**: Collect a 30-day roommate satisfaction check-in to empirically calibrate dimension weights.
+- **Swap-Driven Weight Learning**: Learn dimension weight adjustments from historical roommate-swap requests and conflict reports.
+
+---
+
+## Smart Roommate Matching
+
+Zostel includes a pure, unit-testable roommate compatibility and global room-allocation engine (`server/services/matching/`) paired with student questionnaires, warden preview/commit/rollback workflows, and admin weight configuration.
+
+### 1. Hard Constraints & Eligibility
+- **Pool Partitioning**: Students are grouped by eligible hostel (`Boys` / `Girls`) across `Double` and `Triple`+ rooms (`Single` and `Maintenance` rooms are excluded). Students with unspecified/`Other` gender or completeness below `minCompleteness` are routed to a `manualReview` list.
+- **Mutual Dealbreakers**: A pair is ineligible if either student's habit violates the other's dealbreaker (`smoking/vaping`, `alcohol`, `non-veg in room`, `pets/allergens`, `lights on at night`).
+- **Private Block Lists & Mutual Requests**: Private blocks (`roommate_blocks`) are enforced silently (visible only to wardens). Valid mutual requests (`roommate_requests`) are locked before optimization; conflicting mutual requests trigger a warden warning instead of locking.
+
+### 2. Scoring Formula
+For eligible pairs $(a, b)$ across soft dimensions $d$ (sleep schedule with midnight wrap-around, cleanliness, 8×8 goal-compatibility matrix, study style, noise/light sensitivity, social/guest style, Jaccard interests, lifestyle, and branch/year with a cross-branch startup bonus):
+
+$$\text{PairScore}(a, b) = \text{clamp}_{[0,100]}\!\left(\frac{\sum_d w_d \cdot m_d \cdot \text{sim}_d(a, b)}{\sum_d w_d \cdot m_d} \times 100 \cdot c(a,b) + \text{langBonus}(a,b) - \text{penalty}(a,b)\right)$$
+
+- $m_d = \sqrt{\text{imp}_a(d) \cdot \text{imp}_b(d)}$ is the geometric mean of both students' importance ratings ($1..3$).
+- $c(a,b) = 0.7 + 0.3 \cdot \text{answeredRatio}$ scales confidence when answers are partial (neutral $0.5$ similarity for unanswered dimensions).
+- **Asymmetric Conflict Penalty**: If either student rates a dimension $3$ (*Very important*) and $\text{sim}_d < 0.3$, `conflictPenalty` (default `12`) is subtracted.
+- **Room Score (capacity $> 2$)**: $\text{RoomScore} = 0.6 \cdot \text{mean}(\text{pairScores}) + 0.4 \cdot \min(\text{pairScores})$.
+- **Global Optimization**: Greedy constrained-first seeding followed by deterministic seeded 2-opt local search with $O(1)$ incremental room-delta evaluation (`server/services/matching/assignment.js`).
+
+### 3. Fairness & Privacy Rule (DPDP Act 2023)
+- **Explicitly Excluded**: Religion, caste, community, region/ethnicity, family income, CGPA/marks, and disability status are **never** used as similarity or scoring features.
+- **Data Minimization**: Students only see compatibility percentages and top positive/conflict reason chips for consented peers (`GET /api/roommate/my-matches`). Accessibility/medical flags, block lists, and M7 disciplinary hints are strictly warden-only. Students can withdraw consent and delete their preference data at any time (`DELETE /api/roommate/preferences`).
+
+### 4. Benchmark Results (`node scripts/benchmarkMatching.js`)
+Tested on synthetic clustered pools across mixed Double & Triple rooms:
+
+| Students | Strategy | Avg Room Score | Poor Matches (<55%) | Hard Violations | Runtime |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 200 | Random | 60.4 | 60.7% | 39 | 9 ms |
+| 200 | Greedy | 81.9 | 6.7% | 0 | 247 ms |
+| 200 | **Optimizer (2-opt)** | **85.3** | **0%** | **0** | **559 ms** |
+| 500 | Random | 59.4 | 60.8% | 94 | 3 ms |
+| 500 | Greedy | 86.7 | 0.5% | 0 | 674 ms |
+| 500 | **Optimizer (2-opt)** | **87.5** | **0%** | **0** | **3,213 ms** |
 
 ---
 

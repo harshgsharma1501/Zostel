@@ -17,6 +17,7 @@ app.use(cors({ origin: config.cors.origin, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 
 // Routes
+app.use('/api/public', require('./routes/public'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin/invitations', require('./routes/adminInvitations'));
 app.use(csrfProtect);
@@ -30,6 +31,7 @@ app.use('/api/reports', require('./routes/reports'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/config', require('./routes/config'));
 app.use('/api/complaints', require('./routes/complaints'));
+app.use('/api/roommate', require('./routes/roommate'));
 
 app.get('/api/health', (req, res) => {
   try {

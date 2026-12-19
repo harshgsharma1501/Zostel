@@ -250,3 +250,82 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+
+-- ─── Phase 3 (Roommate Matching): Smart Roommate Matching ────
+CREATE TABLE IF NOT EXISTS student_preferences (
+    student_id    INTEGER PRIMARY KEY REFERENCES students(id),
+    answers_json  TEXT NOT NULL,
+    importance_json TEXT NOT NULL,
+    completeness  REAL NOT NULL DEFAULT 0,
+    consent_given INTEGER NOT NULL DEFAULT 0,
+    consent_at    DATETIME,
+    updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS roommate_requests (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    requester_id INTEGER NOT NULL REFERENCES students(id),
+    target_id    INTEGER NOT NULL REFERENCES students(id),
+    status       TEXT NOT NULL CHECK(status IN ('Pending','Matched','Cancelled')) DEFAULT 'Pending',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(requester_id, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS roommate_blocks (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    blocker_id INTEGER NOT NULL REFERENCES students(id),
+    blocked_id INTEGER NOT NULL REFERENCES students(id),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(blocker_id, blocked_id)
+);
+
+CREATE TABLE IF NOT EXISTS matching_config (
+    id                     INTEGER PRIMARY KEY CHECK(id = 1),
+    weights_json           TEXT NOT NULL,
+    thresholds_json        TEXT NOT NULL,
+    goal_matrix_json       TEXT NOT NULL,
+    questionnaire_open_at  DATETIME,
+    questionnaire_close_at DATETIME,
+    updated_by             INTEGER REFERENCES users(id),
+    updated_at             DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS match_runs (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    hostel_id      INTEGER REFERENCES hostels(id),
+    params_json    TEXT NOT NULL,
+    stats_json     TEXT NOT NULL,
+    fingerprint    TEXT NOT NULL,
+    created_by     INTEGER NOT NULL REFERENCES users(id),
+    status         TEXT NOT NULL CHECK(status IN ('preview','committed','rolled_back')) DEFAULT 'preview',
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    committed_at   DATETIME,
+    rolled_back_at DATETIME
+);
+
+CREATE TABLE IF NOT EXISTS match_results (
+    id                         INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id                     INTEGER NOT NULL REFERENCES match_runs(id),
+    room_id                    INTEGER REFERENCES rooms(id),
+    student_ids_json           TEXT NOT NULL,
+    room_score                 REAL,
+    explanation_json           TEXT NOT NULL,
+    warden_flags_json          TEXT,
+    is_pinned                  INTEGER NOT NULL DEFAULT 0,
+    is_manual_override         INTEGER NOT NULL DEFAULT 0,
+    created_allocation_ids_json TEXT,
+    prev_room_status           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS roommate_pins (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL UNIQUE REFERENCES students(id),
+    room_id    INTEGER NOT NULL REFERENCES rooms(id),
+    pinned_by  INTEGER NOT NULL REFERENCES users(id),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_rm_req_requester ON roommate_requests(requester_id);
+CREATE INDEX IF NOT EXISTS idx_rm_req_target ON roommate_requests(target_id);
+CREATE INDEX IF NOT EXISTS idx_rm_blk_blocker ON roommate_blocks(blocker_id);
+CREATE INDEX IF NOT EXISTS idx_match_results_run ON match_results(run_id);

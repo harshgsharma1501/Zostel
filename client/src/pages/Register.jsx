@@ -34,10 +34,13 @@ export default function Register() {
   return (
     <div className="login-page">
       <div className="login-card" style={{ maxWidth: 480 }}>
+        <div style={{ marginBottom: 14, fontSize: 12.5 }}>
+          <Link to="/home" style={{ color: 'var(--text-muted)' }}>← Back to Home</Link>
+        </div>
         <div className="login-brand">
           <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Student Registration</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Use your official VJTI email (@vjti.ac.in)</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Student Registration</h1>
+          <p className="subtitle" style={{ marginBottom: 0 }}>Use your official VJTI email (@vjti.ac.in)</p>
         </div>
         {error && <div className="login-error">{error}</div>}
         <form onSubmit={handleSubmit}>

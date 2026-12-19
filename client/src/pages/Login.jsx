@@ -28,10 +28,13 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
+        <div style={{ marginBottom: 14, fontSize: 12.5 }}>
+          <Link to="/home" style={{ color: 'var(--text-muted)' }}>← Back to Home</Link>
+        </div>
         <div className="login-brand">
           <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Zostel Hostel MIS</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Sign in to your institutional account</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Zostel Hostel MIS</h1>
+          <p className="subtitle" style={{ marginBottom: 0 }}>Sign in to your institutional account</p>
         </div>
         {error && <div className="login-error">{error}</div>}
         <form onSubmit={handleSubmit}>
