@@ -1,11 +1,11 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, csrfProtect } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { ForbiddenError, NotFoundError } = require('../utils/errors');
 
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, csrfProtect);
 
 const CATEGORIES = ['Mess', 'Discipline', 'Noise', 'Safety', 'Facilities', 'Other'];
 const STATUSES = ['Open', 'In Review', 'Resolved', 'Dismissed'];

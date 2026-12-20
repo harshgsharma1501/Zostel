@@ -1,10 +1,13 @@
-# Zostel — Smart Hostel Management Information System (MIS)
+# VJTI FAM — Facilities & Accommodation Management
 
-**Author:** Harsh Sharma | **Reg. No.:** 231070064  
-**Live Frontend (Vercel):** https://zostel-harshgsharma1501.vercel.app  
+*Managing Spaces. Building Community.*
+
+**Author:** Harsh Sharma  
+**Institution:** Veermata Jijabai Technological Institute (VJTI), Mumbai  
+**Live Frontend (Vercel):** https://vjti-hostel.vercel.app  
 **Live Backend API (Render):** https://zostel-api.onrender.com/api/health
 
-Zostel is a full-stack Hostel Management Information System designed for educational institutions (configured for VJTI institutional email verification). It digitizes student onboarding, room allocation, fee tracking, maintenance requests, complaints, disciplinary records, notifications, and administrative configuration with strict role-based access control (RBAC).
+VJTI FAM (Facilities & Accommodation Management) is a centralized full-stack hostel operations and accommodation platform for Veermata Jijabai Technological Institute (VJTI), Mumbai. It digitizes student onboarding, room allocation, fee tracking, maintenance requests, complaints, disciplinary records, notifications, smart roommate matching, and administrative configuration with strict role-based access control (RBAC).
 
 ---
 
@@ -66,7 +69,7 @@ Zostel is a full-stack Hostel Management Information System designed for educati
 
 ## Architecture
 
-Zostel uses a decoupled client-server architecture:
+VJTI FAM uses a decoupled client-server architecture:
 1. **Frontend (React + Vite)** communicates with `/api/*` via Axios (`withCredentials: true`). On Vercel, `client/vercel.json` proxies `/api/*` to the Render backend and falls back to `/index.html` for SPA routes.
 2. **Backend (Express)** applies security headers, CORS, JSON size limits, rate limiters, JWT/session authentication, CSRF validation, role-based authorization (`authorize`), and request body validation (`validateBody`).
 3. **Database (`sql.js`)** persists relational tables (`users`, `students`, `staff_profiles`, `staff_invitations`, `email_verifications`, `password_resets`, `sessions`, `hostels`, `rooms`, `room_allocations`, `fee_types`, `fee_payments`, `maintenance_requests`, `complaints`, `disciplinary_records`, `notifications`, `admin_config`, `audit_log`) with foreign-key enforcement and transaction wrappers.
@@ -176,7 +179,7 @@ CORS_ORIGIN=http://localhost:3000
 APP_BASE_URL=http://localhost:3000
 BREVO_API_KEY=your-brevo-api-key
 BREVO_SENDER_EMAIL=noreply@vjti.ac.in
-BREVO_SENDER_NAME=Zostel Hostel MIS
+BREVO_SENDER_NAME=VJTI FAM
 SENTRY_DSN=
 ```
 
@@ -243,8 +246,37 @@ npm run build
 
 ## Screenshots & Demo
 
-- **Live Application**: https://zostel-harshgsharma1501.vercel.app
+- **Live Application**: https://vjti-hostel.vercel.app
 - **API Health Endpoint**: https://zostel-api.onrender.com/api/health
+<img width="1876" height="866" alt="image" src="https://github.com/user-attachments/assets/0278db66-42a4-4bd1-888d-99c8ff91aa35" />
+
+
+<img width="1917" height="877" alt="Screenshot 2026-12-10 154509" src="https://github.com/user-attachments/assets/22264a2c-aa22-41fe-83e8-36bb82754d91" />
+
+<img width="1913" height="873" alt="Screenshot 2026-12-10 154525" src="https://github.com/user-attachments/assets/478fe6d2-8d73-4454-adbf-00f25b553d13" />
+
+<img width="1908" height="873" alt="Screenshot 2026-12-10 154549" src="https://github.com/user-attachments/assets/6751a0d2-5aaa-4a73-862c-867a00de0dc6" />
+
+<img width="1917" height="867" alt="Screenshot 2026-12-10 154603" src="https://github.com/user-attachments/assets/154318ef-72b4-4903-99cd-0e21e45259a9" />
+
+<img width="1916" height="872" alt="Screenshot 2026-12-10 154613" src="https://github.com/user-attachments/assets/e24aa30c-49d0-43c5-a854-5b7e697e68bf" />
+
+<img width="1917" height="877" alt="Screenshot 2026-12-10 154624" src="https://github.com/user-attachments/assets/37025b71-dc7c-4f67-8509-5d40c53815dd" />
+
+<img width="1917" height="880" alt="Screenshot 2026-12-10 154634" src="https://github.com/user-attachments/assets/2dd6bdbf-4bbb-4234-8e86-74b152f6cf27" />
+
+<img width="1912" height="877" alt="Screenshot 2026-12-10 154644" src="https://github.com/user-attachments/assets/29600026-03ef-4bc7-acf0-b71b1d226c81" />
+
+<img width="1912" height="876" alt="Screenshot 2026-12-10 154659" src="https://github.com/user-attachments/assets/c9cd7c98-2677-4dfb-bc99-6172335f279d" />
+
+<img width="1915" height="877" alt="Screenshot 2026-12-10 154753" src="https://github.com/user-attachments/assets/4faf03ee-489e-4b3f-883a-6a236e4019d2" />
+
+<img width="1917" height="871" alt="Screenshot 2026-12-10 154859" src="https://github.com/user-attachments/assets/5fb23289-7841-4c1f-9dda-6b60c32dc611" />
+
+<img width="1917" height="878" alt="Screenshot 2026-12-10 154805" src="https://github.com/user-attachments/assets/d05edb88-57ba-413e-8e58-7171addff75a" />
+
+<img width="1882" height="871" alt="Screenshot 2026-12-10 154928" src="https://github.com/user-attachments/assets/4303efc4-abe0-49dd-b14f-da9a0f20b580" />
+
 
 
 ---
@@ -254,6 +286,46 @@ npm run build
 - **PostgreSQL Runtime Driver**: Switch runtime queries from `sql.js` to Neon PostgreSQL (`DATABASE_URL` is already provisioned and documented in config/deployment).
 - **Online Payment Gateway**: Integrate a real payment gateway (e.g., Razorpay/Stripe) with webhook verification for self-service student fee payments.
 - **End-to-End Browser Tests**: Add Playwright/Cypress E2E tests covering full UI flows.
+- **Post-Move Satisfaction Survey (30-Day)**: Collect a 30-day roommate satisfaction check-in to empirically calibrate dimension weights.
+- **Swap-Driven Weight Learning**: Learn dimension weight adjustments from historical roommate-swap requests and conflict reports.
+
+---
+
+## Smart Roommate Matching
+
+VJTI FAM includes a pure, unit-testable roommate compatibility and global room-allocation engine (`server/services/matching/`) paired with student questionnaires, warden preview/commit/rollback workflows, and admin weight configuration.
+
+### 1. Hard Constraints & Eligibility
+- **Pool Partitioning**: Students are grouped by eligible hostel (`Boys` / `Girls`) across `Double` and `Triple`+ rooms (`Single` and `Maintenance` rooms are excluded). Students with unspecified/`Other` gender or completeness below `minCompleteness` are routed to a `manualReview` list.
+- **Mutual Dealbreakers**: A pair is ineligible if either student's habit violates the other's dealbreaker (`smoking/vaping`, `alcohol`, `non-veg in room`, `pets/allergens`, `lights on at night`).
+- **Private Block Lists & Mutual Requests**: Private blocks (`roommate_blocks`) are enforced silently (visible only to wardens). Valid mutual requests (`roommate_requests`) are locked before optimization; conflicting mutual requests trigger a warden warning instead of locking.
+
+### 2. Scoring Formula
+For eligible pairs $(a, b)$ across soft dimensions $d$ (sleep schedule with midnight wrap-around, cleanliness, 8×8 goal-compatibility matrix, study style, noise/light sensitivity, social/guest style, Jaccard interests, lifestyle, and branch/year with a cross-branch startup bonus):
+
+$$\text{PairScore}(a, b) = \text{clamp}_{[0,100]}\!\left(\frac{\sum_d w_d \cdot m_d \cdot \text{sim}_d(a, b)}{\sum_d w_d \cdot m_d} \times 100 \cdot c(a,b) + \text{langBonus}(a,b) - \text{penalty}(a,b)\right)$$
+
+- $m_d = \sqrt{\text{imp}_a(d) \cdot \text{imp}_b(d)}$ is the geometric mean of both students' importance ratings ($1..3$).
+- $c(a,b) = 0.7 + 0.3 \cdot \text{answeredRatio}$ scales confidence when answers are partial (neutral $0.5$ similarity for unanswered dimensions).
+- **Asymmetric Conflict Penalty**: If either student rates a dimension $3$ (*Very important*) and $\text{sim}_d < 0.3$, `conflictPenalty` (default `12`) is subtracted.
+- **Room Score (capacity $> 2$)**: $\text{RoomScore} = 0.6 \cdot \text{mean}(\text{pairScores}) + 0.4 \cdot \min(\text{pairScores})$.
+- **Global Optimization**: Greedy constrained-first seeding followed by deterministic seeded 2-opt local search with $O(1)$ incremental room-delta evaluation (`server/services/matching/assignment.js`).
+
+### 3. Fairness & Privacy Rule (DPDP Act 2023)
+- **Explicitly Excluded**: Religion, caste, community, region/ethnicity, family income, CGPA/marks, and disability status are **never** used as similarity or scoring features.
+- **Data Minimization**: Students only see compatibility percentages and top positive/conflict reason chips for consented peers (`GET /api/roommate/my-matches`). Accessibility/medical flags, block lists, and M7 disciplinary hints are strictly warden-only. Students can withdraw consent and delete their preference data at any time (`DELETE /api/roommate/preferences`).
+
+### 4. Benchmark Results (`node scripts/benchmarkMatching.js`)
+Tested on synthetic clustered pools across mixed Double & Triple rooms:
+
+| Students | Strategy | Avg Room Score | Poor Matches (<55%) | Hard Violations | Runtime |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 200 | Random | 60.4 | 60.7% | 39 | 9 ms |
+| 200 | Greedy | 81.9 | 6.7% | 0 | 247 ms |
+| 200 | **Optimizer (2-opt)** | **85.3** | **0%** | **0** | **559 ms** |
+| 500 | Random | 59.4 | 60.8% | 94 | 3 ms |
+| 500 | Greedy | 86.7 | 0.5% | 0 | 674 ms |
+| 500 | **Optimizer (2-opt)** | **87.5** | **0%** | **0** | **3,213 ms** |
 
 ---
 

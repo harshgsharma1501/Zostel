@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function VerifyOtp() {
   const [searchParams] = useSearchParams();
@@ -50,8 +51,8 @@ export default function VerifyOtp() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Verify Email</h1>
+          <BrandLogo size={54} style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>VJTI FAM · Verify Email</h1>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Enter the 6-digit OTP sent to your VJTI email</p>
         </div>
         {error && <div className="login-error">{error}</div>}

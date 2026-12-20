@@ -1,10 +1,10 @@
 const express = require('express');
 const { queryAll, queryOne, run } = require('../db/helpers');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, csrfProtect } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { ROLE_GROUPS } = require('../utils/rbac');
 const router = express.Router();
-router.use(authenticate);
+router.use(authenticate, csrfProtect);
 
 router.get('/', (req, res) => {
   const notifs = queryAll('SELECT * FROM notifications WHERE user_id = ? OR user_id IS NULL ORDER BY created_at DESC LIMIT 50', [req.user.id]);
@@ -31,8 +31,9 @@ router.post(
   '/',
   authorize(ROLE_GROUPS.STAFF),
   validateBody({
-    title: { required: true, type: 'string' },
-    message: { required: true, type: 'string' },
+    title: { required: true, type: 'string', maxLength: 200 },
+    message: { required: true, type: 'string', maxLength: 2000 },
+    type: { type: 'string', enum: ['Announcement', 'Alert', 'Fee Due', 'Maintenance', 'Info'] },
   }),
   (req, res) => {
     const { user_id, title, message, type } = req.body;

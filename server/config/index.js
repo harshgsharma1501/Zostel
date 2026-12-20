@@ -30,7 +30,7 @@ const config = {
   brevo: {
     apiKey: process.env.BREVO_API_KEY || '',
     senderEmail: process.env.BREVO_SENDER_EMAIL || 'noreply@vjti.ac.in',
-    senderName: process.env.BREVO_SENDER_NAME || 'Zostel Hostel MIS',
+    senderName: process.env.BREVO_SENDER_NAME || 'VJTI FAM',
   },
   appBaseUrl: process.env.APP_BASE_URL || 'http://localhost:3000',
 };

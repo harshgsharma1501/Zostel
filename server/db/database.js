@@ -38,6 +38,8 @@ function initDb() {
       const seed = fs.readFileSync(path.join(__dirname, 'seed.sql'), 'utf8');
       db.run(seed);
       db.run('UPDATE users SET email_verified = 1;');
+      const { migrateUp } = require('./migrate');
+      migrateUp(db);
       console.log('✅ Seed data loaded');
       saveDb();
     }

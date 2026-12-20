@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -27,8 +28,8 @@ export default function ForgotPassword() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Forgot Password</h1>
+          <BrandLogo size={54} style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>VJTI FAM · Forgot Password</h1>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Enter your registered institutional email</p>
         </div>
         {error && <div className="login-error">{error}</div>}

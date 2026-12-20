@@ -5,7 +5,6 @@ const logger = require('./utils/logger');
 const { initDb } = require('./db/database');
 const { queryOne } = require('./db/helpers');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
-const { csrfProtect } = require('./middleware/auth');
 const { securityHeaders } = require('./middleware/security');
 
 const app = express();
@@ -17,9 +16,9 @@ app.use(cors({ origin: config.cors.origin, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 
 // Routes
+app.use('/api/public', require('./routes/public'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin/invitations', require('./routes/adminInvitations'));
-app.use(csrfProtect);
 app.use('/api/students', require('./routes/students'));
 app.use('/api/rooms', require('./routes/rooms'));
 app.use('/api/fees', require('./routes/fees'));
@@ -30,6 +29,7 @@ app.use('/api/reports', require('./routes/reports'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/config', require('./routes/config'));
 app.use('/api/complaints', require('./routes/complaints'));
+app.use('/api/roommate', require('./routes/roommate'));
 
 app.get('/api/health', (req, res) => {
   try {

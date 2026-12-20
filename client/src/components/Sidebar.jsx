@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HiHome, HiUsers, HiKey, HiCurrencyRupee, HiChartBar, HiViewGrid, HiShieldExclamation, HiBell, HiCog, HiChatAlt2 } from 'react-icons/hi';
+import BrandLogo from './BrandLogo';
+import { HiHome, HiUsers, HiKey, HiCurrencyRupee, HiChartBar, HiViewGrid, HiShieldExclamation, HiBell, HiCog, HiChatAlt2, HiSparkles } from 'react-icons/hi';
 
 const allLinks = [
   { section: 'Main', items: [
@@ -9,6 +10,9 @@ const allLinks = [
   { section: 'Management', items: [
     { to: '/students', icon: HiUsers, label: 'Students', roles: ['admin','warden','sysadmin'] },
     { to: '/rooms', icon: HiKey, label: 'Room Allocation', roles: ['admin','warden','sysadmin'] },
+    { to: '/roommate/allocate', icon: HiSparkles, label: 'Smart Allocation', roles: ['admin','warden','sysadmin'] },
+    { to: '/roommate/preferences', icon: HiSparkles, label: 'Roommate Quiz', roles: ['student'] },
+    { to: '/roommate/matches', icon: HiUsers, label: 'My Matches', roles: ['student'] },
     { to: '/fees', icon: HiCurrencyRupee, label: 'Fee Payment', roles: ['admin','accounts','sysadmin','student'] },
     { to: '/maintenance', icon: HiCog, label: 'Maintenance', roles: null },
     { to: '/complaints', icon: HiChatAlt2, label: 'Complaints', roles: ['admin','warden','sysadmin','student'] },
@@ -24,42 +28,46 @@ const allLinks = [
   ]},
 ];
 
-export default function Sidebar({ isOpen }) {
+export default function Sidebar({ isOpen, mobileOpen = false, onCloseMobile }) {
   const { user } = useAuth();
   return (
-    <aside className={`sidebar ${isOpen ? '' : 'collapsed'}`}>
-      <div className="sidebar-brand">
-        <div className="logo">H</div>
-        {isOpen && (
-          <div>
-            <h2>Smart Hostel</h2>
-            <span>Management System</span>
-          </div>
-        )}
-      </div>
-      <nav className="sidebar-nav">
-        {allLinks.map(section => {
-          const visible = section.items.filter(l => !l.roles || l.roles.includes(user?.role));
-          if (!visible.length) return null;
-          return (
-            <div className="nav-section" key={section.section}>
-              {isOpen && <div className="nav-section-title">{section.section}</div>}
-              {visible.map(link => (
-                <NavLink 
-                  key={link.to} 
-                  to={link.to} 
-                  end={link.to === '/'} 
-                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                  title={!isOpen ? link.label : ''}
-                >
-                  <link.icon /> 
-                  {isOpen && <span>{link.label}</span>}
-                </NavLink>
-              ))}
+    <>
+      <div className={`sidebar-backdrop ${mobileOpen ? 'mobile-open' : ''}`} onClick={onCloseMobile} />
+      <aside className={`sidebar ${isOpen ? '' : 'collapsed'} ${mobileOpen ? 'mobile-open' : ''}`}>
+        <div className="sidebar-brand">
+          <BrandLogo size={38} />
+          {isOpen && (
+            <div>
+              <h2>VJTI FAM</h2>
+              <span>Facilities &amp; Accommodation</span>
             </div>
-          );
-        })}
-      </nav>
-    </aside>
+          )}
+        </div>
+        <nav className="sidebar-nav">
+          {allLinks.map(section => {
+            const visible = section.items.filter(l => !l.roles || l.roles.includes(user?.role));
+            if (!visible.length) return null;
+            return (
+              <div className="nav-section" key={section.section}>
+                {isOpen && <div className="nav-section-title">{section.section}</div>}
+                {visible.map(link => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === '/'}
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                    title={!isOpen ? link.label : ''}
+                    onClick={onCloseMobile}
+                  >
+                    <link.icon />
+                    {isOpen && <span>{link.label}</span>}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
   );
 }

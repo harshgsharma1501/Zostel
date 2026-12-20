@@ -52,9 +52,9 @@ router.post(
       const inviteLink = `${config.appBaseUrl}/accept-invite?token=${rawToken}`;
       await sendEmail({
         to: email,
-        subject: `Zostel Hostel MIS — Staff Invitation (${role})`,
-        textContent: `You have been invited to join Zostel as ${role}. Complete registration here: ${inviteLink}`,
-        htmlContent: `<p>You have been invited to join Zostel as <strong>${role}</strong>. <a href="${inviteLink}">Accept Invitation</a></p>`,
+        subject: `VJTI FAM — Staff Invitation (${role})`,
+        textContent: `You have been invited to join VJTI FAM (Facilities & Accommodation Management) as ${role}. Complete registration here: ${inviteLink}`,
+        htmlContent: `<p>You have been invited to join <strong>VJTI FAM</strong> (Facilities &amp; Accommodation Management) as <strong>${role}</strong>. <a href="${inviteLink}">Accept Invitation</a></p>`,
       });
 
       logAudit({ userId: req.user.id, action: 'CREATE_INVITATION', entity: 'staff_invitations', entityId: r.lastInsertRowid, details: { email, role }, ipAddress: req.ip });

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function AcceptInvite() {
   const [searchParams] = useSearchParams();
@@ -53,9 +54,9 @@ export default function AcceptInvite() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Staff Invitation</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Complete your hostel staff account setup</p>
+          <BrandLogo size={54} style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>VJTI FAM · Staff Invitation</h1>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Complete your Facilities &amp; Accommodation staff account</p>
         </div>
         {error && <div className="login-error">{error}</div>}
         {success && <div style={{ padding: '10px 12px', borderRadius: 6, background: 'rgba(34,197,94,0.12)', color: '#16a34a', fontSize: 13, marginBottom: 12 }}>{success}</div>}

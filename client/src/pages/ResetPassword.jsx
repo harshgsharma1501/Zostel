@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -36,8 +37,8 @@ export default function ResetPassword() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo">Z</div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Reset Password</h1>
+          <BrandLogo size={54} style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>VJTI FAM · Reset Password</h1>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Choose a new password for your account</p>
         </div>
         {error && <div className="login-error">{error}</div>}

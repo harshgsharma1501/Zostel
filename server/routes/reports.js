@@ -26,6 +26,26 @@ router.get('/', (req, res) => {
   s.total_capacity = totalCap;
   s.occupancy_percent = totalCap ? Math.round((s.active_allocations/totalCap)*100) : 0;
   s.vacancy = totalCap - s.active_allocations;
+
+  // Smart Roommate Matching: score distribution from latest committed run
+  const latestRun = queryOne("SELECT id FROM match_runs WHERE status = 'committed' ORDER BY id DESC LIMIT 1");
+  const buckets = [
+    { label: '0-54 (Poor)', count: 0 },
+    { label: '55-69 (Fair)', count: 0 },
+    { label: '70-84 (Good)', count: 0 },
+    { label: '85-100 (Great)', count: 0 },
+  ];
+  if (latestRun) {
+    const scores = queryAll('SELECT room_score FROM match_results WHERE run_id = ? AND room_score IS NOT NULL', [latestRun.id]);
+    for (const row of scores) {
+      if (row.room_score < 55) buckets[0].count++;
+      else if (row.room_score < 70) buckets[1].count++;
+      else if (row.room_score < 85) buckets[2].count++;
+      else buckets[3].count++;
+    }
+  }
+  s.match_score_distribution = buckets;
+
   res.json(s);
 });
 

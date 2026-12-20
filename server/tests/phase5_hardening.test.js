@@ -96,4 +96,15 @@ describe('Phase 5: Security Hardening, Input Validation & Audit Logging', () => 
     const auditToggle = queryOne("SELECT * FROM audit_log WHERE action = 'TOGGLE_USER_ACTIVE' AND entity_id = 1");
     assert.ok(auditToggle);
   });
+
+  it('serves sanitized public campus stats and announcements without PII on GET /api/public/campus', async () => {
+    const res = await request('/api/public/campus');
+    assert.equal(res.status, 200);
+    assert.ok(Array.isArray(res.data.hostels));
+    assert.equal(res.data.hostels.length, 5);
+    assert.ok(Array.isArray(res.data.announcements));
+    const serialized = JSON.stringify(res.data);
+    assert.equal(serialized.includes('student@hostel.edu'), false);
+    assert.equal(serialized.includes('9876543210'), false);
+  });
 });

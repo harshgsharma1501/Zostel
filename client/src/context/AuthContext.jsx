@@ -3,11 +3,19 @@ import api, { setCsrfToken, setAuthToken } from '../utils/api';
 
 const AuthContext = createContext(null);
 
+function hasSessionHint() {
+  return typeof document !== 'undefined' && document.cookie.includes('zostel_csrf=');
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => hasSessionHint());
 
   useEffect(() => {
+    if (!hasSessionHint()) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     api.get('/auth/me')
       .then(({ data }) => {

@@ -4,4 +4,7 @@ dist/
 .env.*
 !.env.example
 *.bak.*
-server/db/hostel.db
+*.sqlite
+*.sqlite3
+server/data/
+server/db/*.db
