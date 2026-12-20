@@ -11,7 +11,7 @@ function supportsWebGL() {
   }
 }
 
-function createBuildingMesh(b) {
+function createBuildingMesh(b, shared) {
   const group = new THREE.Group();
   const { width, depth, floors } = b.dimensions;
   const floorHeight = 1.65;
@@ -39,41 +39,38 @@ function createBuildingMesh(b) {
   body.receiveShadow = true;
   group.add(body);
 
-  // Floor slab bands & balconies
+  // Floor slab bands & balconies (reuse shared window geometry & materials)
   const trimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(b.trimColor), roughness: 0.65 });
-  const windowLitMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2 });
-  const windowDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.5 });
+  const slabGeo = new THREE.BoxGeometry(width + 0.35, 0.16, depth + 0.35);
+  const balGeo = new THREE.BoxGeometry(width * 0.45, 0.35, 0.65);
 
   const cols = Math.max(3, Math.floor(width / 2.1));
   for (let f = 0; f < floors; f++) {
     const floorY = 0.55 + f * floorHeight;
 
     // Slab band
-    const slabGeo = new THREE.BoxGeometry(width + 0.35, 0.16, depth + 0.35);
     const slab = new THREE.Mesh(slabGeo, trimMat);
     slab.position.y = floorY + floorHeight;
     slab.castShadow = true;
     group.add(slab);
 
-    // Front & back windows
+    // Front & back windows (shared geometry + materials)
     for (let c = 0; c < cols; c++) {
       const wx = -width / 2 + 1.15 + c * ((width - 2.3) / Math.max(1, cols - 1));
       const isLit = (f + c + b.code.charCodeAt(0)) % 3 !== 0;
-      const wMat = isLit ? windowLitMat : windowDarkMat;
-      const wGeo = new THREE.BoxGeometry(0.95, 0.82, 0.12);
+      const wMat = isLit ? shared.windowLitMat : shared.windowDarkMat;
 
-      const frontWin = new THREE.Mesh(wGeo, wMat);
+      const frontWin = new THREE.Mesh(shared.windowGeo, wMat);
       frontWin.position.set(wx, floorY + 0.9, depth / 2 + 0.03);
       group.add(frontWin);
 
-      const backWin = new THREE.Mesh(wGeo, wMat);
+      const backWin = new THREE.Mesh(shared.windowGeo, wMat);
       backWin.position.set(wx, floorY + 0.9, -depth / 2 - 0.03);
       group.add(backWin);
     }
 
     // Balcony ledge on upper floors
     if (f > 0) {
-      const balGeo = new THREE.BoxGeometry(width * 0.45, 0.35, 0.65);
       const bal = new THREE.Mesh(balGeo, trimMat);
       bal.position.set(0, floorY + 0.32, depth / 2 + 0.32);
       bal.castShadow = true;
@@ -88,9 +85,7 @@ function createBuildingMesh(b) {
   portico.castShadow = true;
   group.add(portico);
 
-  const doorGeo = new THREE.BoxGeometry(1.4, 1.1, 0.15);
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0xc5f467, emissive: 0xc5f467, emissiveIntensity: 0.4 });
-  const door = new THREE.Mesh(doorGeo, doorMat);
+  const door = new THREE.Mesh(shared.doorGeo, shared.doorMat);
   door.position.set(0, 1.1, depth / 2 + 1.48);
   group.add(door);
 
@@ -100,14 +95,13 @@ function createBuildingMesh(b) {
   roof.position.y = 0.55 + totalHeight + 0.18;
   group.add(roof);
 
-  const tankGeo = new THREE.BoxGeometry(2.2, 0.9, 1.6);
-  const tank = new THREE.Mesh(tankGeo, plinthMat);
+  const tank = new THREE.Mesh(shared.tankGeo, plinthMat);
   tank.position.set(width * 0.22, 0.55 + totalHeight + 0.8, 0);
   tank.castShadow = true;
   group.add(tank);
 
   // Lime highlight ring on ground (hidden unless hovered or selected)
-  const ringGeo = new THREE.RingGeometry(Math.max(width, depth) * 0.68, Math.max(width, depth) * 0.74, 40);
+  const ringGeo = new THREE.RingGeometry(Math.max(width, depth) * 0.68, Math.max(width, depth) * 0.74, 32);
   const ringMat = new THREE.MeshBasicMaterial({
     color: 0xc5f467,
     side: THREE.DoubleSide,
@@ -131,18 +125,16 @@ function createBuildingMesh(b) {
   return group;
 }
 
-function createTree(x, z, scale = 1) {
+function createTree(x, z, scale, shared) {
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 1.3 * scale, 7),
-    new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.9 })
-  );
+  const trunk = new THREE.Mesh(shared.trunkGeo, shared.trunkMat);
+  trunk.scale.setScalar(scale);
   trunk.position.y = 0.65 * scale;
   trunk.castShadow = true;
   tree.add(trunk);
 
-  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 });
-  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05 * scale, 1), foliageMat);
+  const crown = new THREE.Mesh(shared.crownGeo, shared.foliageMat);
+  crown.scale.setScalar(scale);
   crown.position.y = 1.85 * scale;
   crown.castShadow = true;
   tree.add(crown);
@@ -151,19 +143,13 @@ function createTree(x, z, scale = 1) {
   return tree;
 }
 
-function createStreetlight(x, z) {
+function createStreetlight(x, z, shared) {
   const lamp = new THREE.Group();
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.08, 2.8, 6),
-    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
-  );
+  const pole = new THREE.Mesh(shared.poleGeo, shared.poleMat);
   pole.position.y = 1.4;
   lamp.add(pole);
 
-  const bulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.18, 8, 8),
-    new THREE.MeshBasicMaterial({ color: 0xc5f467 })
-  );
+  const bulb = new THREE.Mesh(shared.bulbGeo, shared.bulbMat);
   bulb.position.y = 2.85;
   lamp.add(bulb);
 
@@ -173,8 +159,9 @@ function createStreetlight(x, z) {
 
 export default function HostelCampus3D({ buildings, selectedCode, onSelectBuilding, hostelStatsByName }) {
   const mountRef = useRef(null);
+  const wrapRef = useRef(null);
+  const labelRefs = useRef(new Map());
   const [hoveredCode, setHoveredCode] = useState(null);
-  const [labels, setLabels] = useState([]);
   const [liteMode, setLiteMode] = useState(() => !supportsWebGL());
   const selectedRef = useRef(selectedCode);
   const hoveredRef = useRef(null);
@@ -189,20 +176,21 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
     const container = mountRef.current;
     const width = container.clientWidth || 960;
     const height = container.clientHeight || 580;
+    const isMobile = width < 640;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x101820);
     scene.fog = new THREE.FogExp2(0x101820, 0.0085);
 
-    const defaultCamPos = new THREE.Vector3(0, width < 640 ? 40 : 32, width < 640 ? 64 : 46);
+    const defaultCamPos = new THREE.Vector3(0, isMobile ? 40 : 32, isMobile ? 64 : 46);
     const defaultTarget = new THREE.Vector3(0, 2, 0);
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.5, 220);
     camera.position.copy(defaultCamPos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     container.innerHTML = '';
@@ -218,6 +206,24 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
     controls.target.copy(defaultTarget);
     renderer.domElement.style.touchAction = 'pan-y';
 
+    // Shared geometries & materials (vastly reduces GPU allocations & shader compilations)
+    const shared = {
+      windowGeo: new THREE.BoxGeometry(0.95, 0.82, 0.12),
+      windowLitMat: new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2 }),
+      windowDarkMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.5 }),
+      doorGeo: new THREE.BoxGeometry(1.4, 1.1, 0.15),
+      doorMat: new THREE.MeshStandardMaterial({ color: 0xc5f467, emissive: 0xc5f467, emissiveIntensity: 0.4 }),
+      tankGeo: new THREE.BoxGeometry(2.2, 0.9, 1.6),
+      trunkGeo: new THREE.CylinderGeometry(0.16, 0.24, 1.3, 7),
+      trunkMat: new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.9 }),
+      crownGeo: new THREE.DodecahedronGeometry(1.05, 1),
+      foliageMat: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 }),
+      poleGeo: new THREE.CylinderGeometry(0.06, 0.08, 2.8, 6),
+      poleMat: new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 }),
+      bulbGeo: new THREE.SphereGeometry(0.18, 8, 8),
+      bulbMat: new THREE.MeshBasicMaterial({ color: 0xc5f467 }),
+    };
+
     // Lighting
     const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.7);
     scene.add(hemi);
@@ -225,8 +231,9 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
     const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sun.position.set(28, 42, 24);
     sun.castShadow = true;
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
+    const shadowSize = isMobile ? 1024 : 2048;
+    sun.shadow.mapSize.width = shadowSize;
+    sun.shadow.mapSize.height = shadowSize;
     sun.shadow.camera.near = 5;
     sun.shadow.camera.far = 120;
     const d = 42;
@@ -275,14 +282,14 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
       [-31, -6], [-31, 4], [31, -6], [31, 4],
       [-13, -24], [13, -24], [-13, 24], [13, 24],
     ];
-    treeCoords.forEach(([x, z], idx) => scene.add(createTree(x, z, 0.85 + (idx % 3) * 0.18)));
+    treeCoords.forEach(([x, z], idx) => scene.add(createTree(x, z, 0.85 + (idx % 3) * 0.18, shared)));
 
     [[-3, -12], [3, -12], [-3, 12], [3, 12], [-15, 2.5], [15, -2.5]].forEach(([x, z]) => {
-      scene.add(createStreetlight(x, z));
+      scene.add(createStreetlight(x, z, shared));
     });
 
     // Floating ambient lime particles
-    const particleCount = 110;
+    const particleCount = isMobile ? 60 : 110;
     const pPositions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
       pPositions[i * 3] = (Math.random() - 0.5) * 70;
@@ -297,7 +304,7 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
 
     // 6 Hostel buildings
     const buildingGroups = buildings.map(b => {
-      const grp = createBuildingMesh(b);
+      const grp = createBuildingMesh(b, shared);
       scene.add(grp);
       return grp;
     });
@@ -331,9 +338,12 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
         while (obj && !obj.userData?.buildingCode) obj = obj.parent;
         found = obj?.userData?.buildingCode || null;
       }
-      hoveredRef.current = found;
-      setHoveredCode(found);
-      renderer.domElement.style.cursor = found ? 'pointer' : 'grab';
+      // Guard setState so React only re-renders when hover actually changes
+      if (found !== hoveredRef.current) {
+        hoveredRef.current = found;
+        setHoveredCode(found);
+        renderer.domElement.style.cursor = found ? 'pointer' : 'grab';
+      }
     };
 
     const onClick = (e) => {
@@ -367,9 +377,14 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
     // Camera animation state
     const desiredCamPos = new THREE.Vector3().copy(defaultCamPos);
     const desiredTarget = new THREE.Vector3().copy(defaultTarget);
+    const projVec = new THREE.Vector3();
+    const lastLabelCoords = new Map();
     let lastSyncedSelected = undefined;
     let isTransitioning = false;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
     let animId = 0;
+    let disposed = false;
     const startTime = performance.now();
 
     const onControlsStart = () => {
@@ -386,7 +401,39 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
       controls.update();
     };
 
+    const projectLabelsToDom = () => {
+      const cw = container.clientWidth || 960;
+      const ch = container.clientHeight || 580;
+      for (const grp of buildingGroups) {
+        const code = grp.userData.buildingCode;
+        const el = labelRefs.current.get(code);
+        if (!el) continue;
+
+        projVec.copy(grp.userData.labelAnchor);
+        grp.localToWorld(projVec);
+        projVec.project(camera);
+
+        const visible = projVec.z < 1;
+        const x = Math.round(Math.min(Math.max((projVec.x * 0.5 + 0.5) * cw, 50), Math.max(50, cw - 50)) * 2) / 2;
+        const y = Math.round(((-projVec.y * 0.5 + 0.5) * ch) * 2) / 2;
+
+        const prev = lastLabelCoords.get(code);
+        if (!prev || prev.visible !== visible) {
+          el.style.display = visible ? 'inline-flex' : 'none';
+        }
+        if (visible && (!prev || prev.x !== x || prev.y !== y)) {
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
+        lastLabelCoords.set(code, { x, y, visible });
+      }
+    };
+
     const animate = () => {
+      if (disposed || !isInViewport || !isTabVisible) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
       const elapsed = (performance.now() - startTime) * 0.001;
 
@@ -434,28 +481,51 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
       controls.update();
       renderer.render(scene, camera);
 
-      // Project screen labels
-      const cw = container.clientWidth || 960;
-      const ch = container.clientHeight || 580;
-      const nextLabels = buildingGroups.map(grp => {
-        const worldPos = grp.userData.labelAnchor.clone();
-        grp.localToWorld(worldPos);
-        worldPos.project(camera);
-        const rawX = (worldPos.x * 0.5 + 0.5) * cw;
-        return {
-          code: grp.userData.buildingCode,
-          x: Math.min(Math.max(rawX, 50), Math.max(50, cw - 50)),
-          y: (-worldPos.y * 0.5 + 0.5) * ch,
-          visible: worldPos.z < 1,
-        };
-      });
-      setLabels(nextLabels);
+      // Update projected pin labels directly on DOM (ZERO React re-renders per frame!)
+      projectLabelsToDom();
     };
+
+    const resumeLoop = () => {
+      if (!disposed && !animId && isInViewport && isTabVisible) {
+        animate();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        resumeLoop();
+      } else if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    let observer = null;
+    if ('IntersectionObserver' in window && wrapRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          isInViewport = entries[0]?.isIntersecting ?? true;
+          if (isInViewport) {
+            resumeLoop();
+          } else if (animId) {
+            cancelAnimationFrame(animId);
+            animId = 0;
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(wrapRef.current);
+    }
 
     animate();
 
     return () => {
-      cancelAnimationFrame(animId);
+      disposed = true;
+      if (animId) cancelAnimationFrame(animId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -463,6 +533,24 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
       zoomRef.current = null;
       controls.removeEventListener('start', onControlsStart);
       controls.dispose();
+      // Dispose scene geometries & materials to free GPU memory
+      const disposedGeos = new Set();
+      const disposedMats = new Set();
+      scene.traverse(obj => {
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => {
+            if (!disposedMats.has(m)) {
+              disposedMats.add(m);
+              m.dispose();
+            }
+          });
+        }
+      });
       renderer.dispose();
     };
   }, [buildings, liteMode, onSelectBuilding]);
@@ -508,24 +596,26 @@ export default function HostelCampus3D({ buildings, selectedCode, onSelectBuildi
   }
 
   return (
-    <div className="campus-3d-wrap">
+    <div ref={wrapRef} className="campus-3d-wrap">
       <div ref={mountRef} className="campus-3d-canvas" />
 
-      {/* Projected 3D Building Labels */}
-      {labels.map(lbl =>
-        lbl.visible ? (
-          <button
-            key={lbl.code}
-            type="button"
-            className={`campus-pin-label ${selectedCode === lbl.code || hoveredCode === lbl.code ? 'active' : ''}`}
-            style={{ left: `${lbl.x}px`, top: `${lbl.y}px` }}
-            onClick={() => onSelectBuilding(lbl.code)}
-          >
-            <span className="campus-pin-dot" />
-            {lbl.code === 'PG' ? 'PG Hostel' : `Block ${lbl.code}`}
-          </button>
-        ) : null
-      )}
+      {/* Projected 3D Building Labels (positioned directly via refs in rAF — zero React re-renders) */}
+      {buildings.map(b => (
+        <button
+          key={b.code}
+          ref={el => {
+            if (el) labelRefs.current.set(b.code, el);
+            else labelRefs.current.delete(b.code);
+          }}
+          type="button"
+          className={`campus-pin-label ${selectedCode === b.code || hoveredCode === b.code ? 'active' : ''}`}
+          style={{ display: 'none' }}
+          onClick={() => onSelectBuilding(b.code)}
+        >
+          <span className="campus-pin-dot" />
+          {b.code === 'PG' ? 'PG Hostel' : `Block ${b.code}`}
+        </button>
+      ))}
 
       <div className="campus-3d-controls">
         <span style={{ fontSize: 11.5, color: '#cbd5e1' }}>Drag to orbit · Use +/- to zoom · Click any building</span>

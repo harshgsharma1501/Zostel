@@ -32,6 +32,7 @@ const FACILITIES = [
 export default function Landing() {
   const [campusData, setCampusData] = useState(null);
   const [selectedCode, setSelectedCode] = useState(null);
+  const [show3D, setShow3D] = useState(false);
 
   useEffect(() => {
     api.get('/public/campus')
@@ -70,6 +71,11 @@ export default function Landing() {
 
   const handleSelectBuilding = useCallback((code) => {
     setSelectedCode(code);
+  }, []);
+
+  const handleOpen3D = useCallback((code = null) => {
+    if (code) setSelectedCode(code);
+    setShow3D(true);
   }, []);
 
   const scrollToSection = useCallback((e, id) => {
@@ -164,20 +170,60 @@ export default function Landing() {
 
           <div className="campus-stage-grid">
             <div className="campus-stage-box">
-              <Suspense
-                fallback={
-                  <div className="loading" style={{ minHeight: 520 }}>
-                    <div className="spinner"></div>
+              {show3D ? (
+                <Suspense
+                  fallback={
+                    <div className="loading" style={{ minHeight: 520 }}>
+                      <div className="spinner"></div>
+                    </div>
+                  }
+                >
+                  <HostelCampus3D
+                    buildings={CAMPUS_BUILDINGS}
+                    selectedCode={selectedCode}
+                    onSelectBuilding={handleSelectBuilding}
+                    hostelStatsByName={hostelStatsByName}
+                  />
+                </Suspense>
+              ) : (
+                <div className="campus-fallback">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 16, color: '#f4f5f0' }}>Interactive Campus Map — 6 Hostel Wings</div>
+                      <div style={{ fontSize: 12.5, color: '#94a3b8' }}>Select any block below to inspect capacities &amp; history, or launch the full 3D WebGL model.</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleOpen3D(selectedCode)}
+                    >
+                      <HiSparkles /> Launch Interactive 3D View
+                    </button>
                   </div>
-                }
-              >
-                <HostelCampus3D
-                  buildings={CAMPUS_BUILDINGS}
-                  selectedCode={selectedCode}
-                  onSelectBuilding={handleSelectBuilding}
-                  hostelStatsByName={hostelStatsByName}
-                />
-              </Suspense>
+                  <div className="grid-3">
+                    {CAMPUS_BUILDINGS.map(b => {
+                      const db = b.dbName ? hostelStatsByName.get(b.dbName) : null;
+                      return (
+                        <button
+                          key={b.code}
+                          type="button"
+                          className={`campus-fallback-card ${selectedCode === b.code ? 'active' : ''}`}
+                          onClick={() => handleSelectBuilding(b.code)}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong style={{ fontSize: 16, color: '#f4f5f0' }}>{b.title}</strong>
+                            <span className="badge badge-purple">Block {b.code}</span>
+                          </div>
+                          <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>{b.subtitle}</div>
+                          <div style={{ fontSize: 12, color: '#c5f467', marginTop: 10 }}>
+                            {db ? `${db.room_count} rooms • ${db.total_capacity} capacity` : `${b.demoRooms} rooms • ${b.demoCapacity} capacity`}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {selectedBuilding && (
@@ -266,7 +312,7 @@ export default function Landing() {
                     type="button"
                     className="btn btn-outline btn-sm"
                     onClick={() => {
-                      handleSelectBuilding(b.code);
+                      handleOpen3D(b.code);
                       document.getElementById('campus-3d')?.scrollIntoView({ behavior: 'smooth' });
                     }}
                   >
